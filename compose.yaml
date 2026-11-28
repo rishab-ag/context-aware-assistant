@@ -1,0 +1,12 @@
+services:
+  app:
+    build:
+      context: .
+    environment:
+      - OPENAI_API_KEY
+      - PILOT_LIVE_MODEL
+    volumes:
+      - pilot-data:/data
+
+volumes:
+  pilot-data:

@@ -22,10 +22,38 @@ The optional paid live test requires explicit opt-in: `PILOT_LIVE_TEST=1 PILOT_L
 
 ## Extraction candidates
 
-`MemoryExtractor(store, client).extract(user_id, message_id, accounts)` reads an existing user message and bounded same-session context, then returns validated but unverified candidates. Account objects are trusted caller-supplied, user-tagged snapshots; no identity database exists yet. Quotes are checked against the original message, but that does not prove their meaning supports a candidate. The separate memory manager can persist evidence-linked candidates; these remain unverified model proposals. See [architecture](docs/architecture.md) for ambiguity, time and trust limitations.
+`MemoryExtractor(store, client).extract(user_id, message_id, accounts)` reads an existing user message and bounded same-session context, then returns validated but unverified candidates. Use the memory manager to supply persisted user-scoped identity snapshots; direct extractor calls accept caller-supplied snapshots. Quotes are checked against the original message, but that does not prove their meaning supports a candidate. The separate memory manager can persist evidence-linked candidates; these remain unverified model proposals. See [architecture](docs/architecture.md) for ambiguity, time and trust limitations.
 
 The optional paid extraction test runs only when `PILOT_LIVE_EXTRACTION=1`, `PILOT_LIVE_MODEL` and `OPENAI_API_KEY` are set; it has not been run.
 
 ## Memory management
 
 `MemoryManager(store).extract_and_process(user_id, message_id, extractor)` loads persisted user-owned identity snapshots, runs extraction and atomically applies its candidates. `process` accepts an already-produced `ExtractionResult`; `as_of` reads account-scoped memories at a supplied timestamp. Exact-match validation and correction cues are conservative heuristics, not semantic verification. The manager never invokes `Assistant.chat()` or retrieval ranking.
+
+## Docker
+
+Docker and Docker Compose are the only host dependencies for container execution. The single Python 3.12 container has no server or published port. The `pilot-data` named volume is mounted at `/data`; pass `/data` or a subdirectory as `data_dir` when constructing `Assistant`, `MemoryStore` or `ResponsesClient`. There is no automatic `data_dir` environment setting. New named volumes inherit the image's non-root ownership; an existing volume or bind mount must be writable by UID/GID 10001.
+
+```sh
+# Build the pinned image and dependencies.
+docker compose build
+
+# Run deterministic tests without credentials (the default command).
+docker compose run --rm -e OPENAI_API_KEY= -e PILOT_LIVE_MODEL= app
+
+# Start an interactive shell; exit when finished.
+docker compose run --rm app sh
+
+# Run an arbitrary module.
+docker compose run --rm app python -m unittest discover -s tests -p test_store.py
+
+# Inspect persistent storage.
+docker compose run --rm app ls -la /data
+
+# Remove stopped containers and the project network; the named volume remains.
+docker compose down
+```
+
+For the optional paid live tests, set `OPENAI_API_KEY` and `PILOT_LIVE_MODEL` securely in your shell, then run `docker compose run --rm -e PILOT_LIVE_TEST=1 app python -m pytest tests/test_llm.py -k live -q` or use `-e PILOT_LIVE_EXTRACTION=1` with `tests/test_extraction.py`. Compose passes only those named environment variables by default; use `-e NAME` for a different configured API-key environment variable. Live tests were not run during Docker validation. Environment variables are visible to processes and container inspection; use a suitable secret-management mechanism for production.
+
+**Destructive:** `docker compose down -v` removes the named volume and its databases. Back up any needed data before using it. Docker test runs use pytest temporary directories, not `/data`. The base-image digest and Python dependencies are pinned, but package hashes and an SBOM are not included; updating pins requires a rebuild and review.
