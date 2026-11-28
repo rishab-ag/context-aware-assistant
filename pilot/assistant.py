@@ -3,13 +3,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-import os
 import time
 
-from dotenv import load_dotenv
-
 from pilot.context.builder import ContextBuilder
-from pilot.llm.client import ConfigurationError, LLMConfig, Pricing, ResponsesClient
+from pilot.config import parse_config, environment_config
+from pilot.llm.client import ResponsesClient
 from pilot.memory.entity_resolver import _contains, _mentioned
 from pilot.memory.extractor import MemoryExtractor
 from pilot.memory.manager import MemoryManager
@@ -27,22 +25,7 @@ class Reply:
 
 class Assistant:
     def __init__(self, data_dir: str, config: dict | None = None) -> None:
-        if config is not None and not isinstance(config, dict):
-            raise ConfigurationError("config must be a dictionary")
-        if config is not None:
-            try:
-                pricing = config.get("pricing")
-                if isinstance(pricing, dict):
-                    pricing = Pricing(**pricing)
-                self._config = LLMConfig(model=config.get("model"), api_key_env=config.get("api_key_env"),
-                                         max_output_tokens=config.get("max_output_tokens", 1024),
-                                         timeout_seconds=config.get("timeout_seconds", 30),
-                                         max_retries=config.get("max_retries", 2),
-                                         backoff_seconds=config.get("backoff_seconds", 0.5), pricing=pricing)
-            except (TypeError, ValueError) as exc:
-                raise ConfigurationError("Invalid assistant configuration") from exc
-        else:
-            self._config = None
+        self._config = parse_config(config)
         self._data_dir = data_dir
         self._store = MemoryStore(data_dir)
         self._memory = MemoryManager(self._store)
@@ -55,13 +38,7 @@ class Assistant:
     def _client(self):
         if self._llm is None:
             if self._config is None:
-                load_dotenv(override=False)
-                values = [os.getenv(k) for k in ("PILOT_INPUT_PRICE_PER_MILLION", "PILOT_CACHED_INPUT_PRICE_PER_MILLION", "PILOT_OUTPUT_PRICE_PER_MILLION")]
-                if any(values) and not all(values):
-                    raise ConfigurationError("All three price rates must be configured together")
-                self._config = LLMConfig(model=os.getenv("PILOT_MODEL") or os.getenv("PILOT_LIVE_MODEL"),
-                                         api_key_env=os.getenv("PILOT_API_KEY_ENV") or "OPENAI_API_KEY",
-                                         pricing=Pricing(*values) if all(values) else None)
+                self._config = environment_config()
             self._llm = ResponsesClient(self._data_dir, self._config)
         return self._llm
 

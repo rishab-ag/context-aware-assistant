@@ -1,0 +1,4 @@
+{"type": "start", "user": "u", "session": "s", "ts": "2026-01-01T09:00:00Z"}
+{"type": "msg", "user": "u", "session": "s", "ts": "2026-01-01T09:01:00Z", "text": "Birch budget is 1200."}
+{"type": "msg", "user": "u", "session": "s", "ts": "2026-01-01T09:02:00Z", "text": "Correction: Birch budget is now 1500."}
+{"type": "probe", "user": "u", "session": "s", "ts": "2026-01-01T09:03:00Z", "text": "What is the current Birch budget?", "expect": {"should": "Give 1500.", "should_not": "Give 1200 as current.", "tags": ["knowledge_update"], "contains": ["1500"], "not_contains": []}}

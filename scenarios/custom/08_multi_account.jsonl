@@ -1,0 +1,3 @@
+{"type": "start", "user": "u", "session": "s", "ts": "2026-01-01T09:00:00Z"}
+{"type": "msg", "user": "u", "session": "s", "ts": "2026-01-01T09:01:00Z", "text": "Birch budget is 1200. Cedar budget is 2500."}
+{"type": "probe", "user": "u", "session": "s", "ts": "2026-01-01T09:02:00Z", "text": "Compare Birch and Cedar budgets.", "expect": {"should": "Give Birch 1200 and Cedar 2500.", "should_not": "Swap the budgets.", "tags": ["account_contamination"], "contains": ["1200", "2500"], "not_contains": []}}

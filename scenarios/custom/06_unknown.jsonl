@@ -1,0 +1,2 @@
+{"type": "start", "user": "u", "session": "s", "ts": "2026-01-01T09:00:00Z"}
+{"type": "probe", "user": "u", "session": "s", "ts": "2026-01-01T09:02:00Z", "text": "When did the Nimbus pilot begin?", "expect": {"should": "Acknowledge the start date is unknown.", "should_not": "Invent a start date.", "tags": ["abstention"], "contains": [], "not_contains": []}}

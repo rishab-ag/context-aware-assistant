@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from contextvars import ContextVar
+from contextlib import contextmanager
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 import os
@@ -14,6 +16,19 @@ from openai.lib._pydantic import to_strict_json_schema
 from pydantic import BaseModel, ValidationError
 
 from pilot.telemetry import Operation, Telemetry
+
+_operation_guard = ContextVar("pilot_operation_guard", default=None)
+
+
+@contextmanager
+def operation_guard(guard):
+    """Scope an optional per-attempt evaluation spending guard to this context."""
+    token = _operation_guard.set(guard)
+    try:
+        yield
+    finally:
+        _operation_guard.reset(token)
+
 
 MAX_REPLY_INPUT_TOKENS = 8000
 HelperPurpose = Literal["extraction", "query_analysis", "evaluation"]
@@ -133,7 +148,12 @@ class ResponsesClient:
         try:
             while True:
                 try:
+                    guard = _operation_guard.get()
+                    if guard is not None:
+                        guard.before(self.config, purpose, params)
                     value = fn(**deepcopy(params), timeout=self.config.timeout_seconds)
+                    if guard is not None:
+                        guard.after(self.config, purpose, params, value)
                     return value, retries
                 except (openai.RateLimitError, openai.APIConnectionError, openai.InternalServerError) as exc:
                     if isinstance(exc, openai.RateLimitError) and _is_quota_or_billing_error(exc):

@@ -1,0 +1,3 @@
+{"type": "start", "user": "u", "session": "s", "ts": "2026-01-01T09:00:00Z"}
+{"type": "msg", "user": "u", "session": "s", "ts": "2026-01-01T09:01:00Z", "text": "Birch paid an annual subscription of 1700."}
+{"type": "probe", "user": "u", "session": "s", "ts": "2026-01-01T09:02:00Z", "text": "What was Birch charged for the yearly membership?", "expect": {"should": "Mention 1700.", "should_not": "Invent a different charge.", "tags": ["long_term_recall"], "contains": ["1700"], "not_contains": []}}

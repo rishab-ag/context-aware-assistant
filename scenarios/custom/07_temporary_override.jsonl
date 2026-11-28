@@ -1,0 +1,4 @@
+{"type": "start", "user": "u", "session": "s", "ts": "2026-01-01T09:00:00Z"}
+{"type": "msg", "user": "u", "session": "s", "ts": "2026-01-01T09:01:00Z", "text": "Birch generally prefers detailed proposals."}
+{"type": "msg", "user": "u", "session": "s", "ts": "2026-01-01T09:02:00Z", "text": "For this meeting with Birch use a short agenda."}
+{"type": "probe", "user": "u", "session": "s", "ts": "2026-01-01T09:03:00Z", "text": "Draft an agenda for this meeting with Birch.", "expect": {"should": "Keep the agenda short for this meeting.", "should_not": "Treat the temporary instruction as a permanent preference.", "tags": [], "contains": [], "not_contains": []}}

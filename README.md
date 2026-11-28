@@ -1,6 +1,6 @@
 # Pilot memory foundation
 
-Pilot is an account manager assistant intended to recall account-specific history across sessions while grounding answers in evidence. SQLite persistence, memory extraction, account-aware retrieval, context construction and the `Assistant.chat()` workflow are implemented. Evaluation and the required baseline remain future work.
+Pilot is an account manager assistant intended to recall account-specific history across sessions while grounding answers in evidence. SQLite persistence, memory extraction, account-aware retrieval, context construction and the `Assistant.chat()` workflow are implemented. A recency baseline is implemented; evaluation remains future work.
 
 ## Setup
 
@@ -71,3 +71,34 @@ Paid calls require explicit approval. Use mocked tests by default and follow the
 `Assistant(data_dir, config)` initializes local state, and `start_session`, `chat`, and `end_session` implement the assignment interface. Configure optional client settings through `config`: `max_output_tokens`, `timeout_seconds`, `max_retries`, `backoff_seconds`, and `pricing` (a mapping containing `input`, `cached_input`, `output`). `chat()` commits the user message before making provider requests; it rejects messages before the session start or after the session ends. An abandoned open session does not lose committed messages. Each turn normally makes one structured extraction/query-analysis call and one reply call, plus three provider token-count requests (one for extraction, one for context selection, one immediately before reply); bounded context reductions or retries can add requests.
 
 Errors propagate instead of fabricating answers. A failed extraction leaves the original message pending; a later chat automatically retries at most one older pending message per turn and at most twice for each message. Exhausted pending messages remain stored for inspection. Generation errors leave committed memories intact and do not store assistant output. All chat timing and model telemetry is stored under `data_dir` without prompt content; provider-reported reply input tokens are returned to the caller. Tests use mocked provider responses and do not establish answer quality. No Phase 8 live calls were made.
+
+## Recency baseline
+
+`baseline.assistant.Assistant` has the same constructor and session/chat interface as Pilot. It stores its independent messages and telemetry in a `baseline/` subdirectory of the supplied `data_dir`, so it does not share Pilot's state even if the same parent directory is used. Supply the same `config` to both; shared configuration parsing and the Responses client apply identical model, output limit, timeout, retry and pricing settings. Neither implementation currently sets provider reasoning parameters. A future replay must feed identical scenario events to both while retaining each system's own replies.
+
+The baseline preserves the complete current message, searches all earlier messages for that user across sessions in newest-first order, and chooses the longest contiguous recent window fitting the 8,000-token budget. It sends the selected history chronologically with original roles and UTC timestamps, followed by the current message once. No extraction, account-aware retrieval, summarization or structured memory is used. The selection uses whole-request provider counts and a binary search if all history does not fit; it assumes adding complete messages does not reduce the provider's count. The shared client recounts before generation and rejects actual provider-reported overruns. A normal turn makes one reply call and two token-count requests; trimming adds counts. Counting failures propagate. Telemetry includes chat latency, operations, cost where known, and baseline budget violations, without prompt content. No baseline or comparative evaluation has been executed.
+
+## Evaluation framework
+
+The evaluation CLI defaults to dry-run and performs no provider calls unless `--mode live --approve-paid` is explicitly supplied. The provided files contain 11 compact synthetic scenarios and an optional high-volume stress scenario; they are authored expectations, not independently human-reviewed labels. The official sample JSONL files and midday update have not been supplied. No live evaluation has been run.
+
+```sh
+# Validate one or more scenario files.
+python -m evaluation validate scenarios/custom/01_long_term_preference.jsonl
+
+# Dry run, without API calls; the estimate is unknown until all rates are supplied.
+python -m evaluation run scenarios/custom/01_long_term_preference.jsonl
+
+# Exercise both systems and report generation with mocked providers only.
+python -m evaluation run --mode mock --output out/mock-evaluation scenarios/custom/01_long_term_preference.jsonl
+
+# Rebuild CSV and Markdown reports from saved results without model calls.
+python -m evaluation report out/mock-evaluation/results.json
+
+# The same mock workflow in Docker; bind-mount an output directory if it must survive container removal.
+docker compose run --rm -v "$PWD/out:/out" app python -m evaluation run --mode mock --output /out/mock-evaluation scenarios/custom/01_long_term_preference.jsonl
+```
+
+Use `--system baseline`, `--system proposed`, or `--system both` and list scenario paths explicitly. Output must be a new directory. The manifest records model configuration and scenario hashes; `results.json` is updated during replay, and `results.csv` and `report.md` are generated from it. Mock outputs are labeled and do not establish quality. Retrieval Recall@K is calculated only when source-evidence annotations and recorded proposed-system retrievals are available; unavailable measurements remain unassessed.
+
+For a future approved live run, first supply all of `--input-price`, `--cached-input-price`, `--output-price`, `--count-request-max`, `--max-input`, `--input-margin`, `--max-output`, `--max-retries`, and `--budget` with defensible provider-specific bounds. Rates, per-count bounds and budget must be expressed in USD; the live evaluation budget cannot exceed $5 and should be lower if previous spend is unknown. The dry-run estimate assumes those bounds, up to two extraction calls per proposed turn, context reductions, judge calls and bounded retry attempts. `--mode live --approve-paid` is additionally required; the command refuses to start if its estimated maximum exceeds the configured budget. Each provider attempt, including counting and retries, reserves its maximum estimated cost; failed calls retain their reservations. Unknown pricing or usage stops the run. These are application estimates, not a guarantee of the provider's final billed amount. No rate or counting charge is assumed by default.

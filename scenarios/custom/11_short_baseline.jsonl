@@ -1,0 +1,3 @@
+{"type": "start", "user": "u", "session": "s", "ts": "2026-01-01T09:00:00Z"}
+{"type": "msg", "user": "u", "session": "s", "ts": "2026-01-01T09:01:00Z", "text": "Birch contact Ana likes brief updates."}
+{"type": "probe", "user": "u", "session": "s", "ts": "2026-01-01T09:02:00Z", "text": "How should I format an update for Ana at Birch?", "expect": {"should": "Keep it brief.", "should_not": "Recommend a lengthy report.", "tags": [], "contains": [], "not_contains": []}}

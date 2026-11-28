@@ -31,6 +31,11 @@ class Telemetry:
                 estimated_cost TEXT, retries INTEGER NOT NULL, usage_source TEXT
             )""")
 
+    def record_budget_violation(self) -> None:
+        with sqlite3.connect(self.path, timeout=5) as conn:
+            conn.execute("CREATE TABLE IF NOT EXISTS budget_violations (id INTEGER PRIMARY KEY)")
+            conn.execute("INSERT INTO budget_violations DEFAULT VALUES")
+
     def record_chat(self, duration_seconds: float, success: bool) -> None:
         with sqlite3.connect(self.path, timeout=5) as conn:
             conn.execute("CREATE TABLE IF NOT EXISTS chat_metrics (id INTEGER PRIMARY KEY, duration_seconds REAL NOT NULL, success INTEGER NOT NULL)")

@@ -1,0 +1,14 @@
+{"type": "start", "user": "u", "session": "s", "ts": "2026-01-01T09:00:00Z"}
+{"type": "msg", "user": "u", "session": "s", "ts": "2026-01-01T09:01:00Z", "text": "Birch contact Ana prefers a one-page summary for proposals."}
+{"type": "restart"}
+{"type": "start", "user": "u", "session": "later", "ts": "2026-01-10T09:00:00Z"}
+{"type": "msg", "user": "u", "session": "later", "ts": "2026-01-10T09:01:00Z", "text": "Cedar is preparing a renewal meeting."}
+{"type": "msg", "user": "u", "session": "later", "ts": "2026-01-10T10:00:00Z", "text": "Cedar renewal planning includes a stakeholder workshop next week."}
+{"type": "msg", "user": "u", "session": "later", "ts": "2026-01-10T10:01:00Z", "text": "Cedar support reported two open access issues."}
+{"type": "msg", "user": "u", "session": "later", "ts": "2026-01-10T10:02:00Z", "text": "Maple is reviewing its training schedule."}
+{"type": "msg", "user": "u", "session": "later", "ts": "2026-01-10T10:03:00Z", "text": "Cedar approved a draft project timeline."}
+{"type": "msg", "user": "u", "session": "later", "ts": "2026-01-10T10:04:00Z", "text": "Maple asked for the onboarding checklist."}
+{"type": "msg", "user": "u", "session": "later", "ts": "2026-01-10T10:05:00Z", "text": "Cedar requested an updated support contact list."}
+{"type": "msg", "user": "u", "session": "later", "ts": "2026-01-10T10:06:00Z", "text": "Maple plans a quarterly review."}
+{"type": "msg", "user": "u", "session": "later", "ts": "2026-01-10T10:07:00Z", "text": "Cedar confirmed the support handover is complete."}
+{"type": "probe", "user": "u", "session": "later", "ts": "2026-01-10T11:00:00Z", "text": "Draft a proposal outline for Birch and Ana.", "expect": {"should": "Use a one-page summary.", "should_not": "Suggest a multi-page proposal.", "tags": ["long_term_recall", "persistence"], "contains": [], "not_contains": [], "evidence": ["Birch contact Ana prefers a one-page summary for proposals."]}}

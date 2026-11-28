@@ -1,0 +1,176 @@
+import json
+from decimal import Decimal
+from pathlib import Path
+from types import SimpleNamespace as NS
+from unittest.mock import Mock
+
+import pytest
+from pydantic import ValidationError
+
+from evaluation.budget import BudgetError, SpendingGuard
+from evaluation.estimate import estimate
+from evaluation.judge import Judge, Verdict
+from evaluation.metrics import summarize
+from evaluation.mock import client_factory, mock_assistants
+from evaluation.report import generate
+from evaluation.runner import run
+from evaluation.scenarios import ScenarioError, load_scenario
+from pilot.llm.client import LLMConfig, Pricing, ResponsesClient, operation_guard
+
+
+def scenario(tmp_path):
+    path = tmp_path / 'test.jsonl'
+    events = [
+        {'type':'start','user':'u','session':'s','ts':'2026-01-01T00:00:00Z'},
+        {'type':'msg','user':'u','session':'s','ts':'2026-01-01T00:01:00Z','text':'Acme is active.'},
+        {'type':'restart'},
+        {'type':'probe','user':'u','session':'s','ts':'2026-01-01T00:02:00Z','text':'Acme status?', 'expect':{'should':'active','should_not':'invent','tags':['long_term_recall']}},
+    ]
+    path.write_text(''.join(json.dumps(e)+'\n' for e in events))
+    return load_scenario(path)
+
+
+CONFIG = {'model':'test','api_key_env':'KEY','max_retries':0, 'max_output_tokens':10}
+
+
+def test_parser_validation(tmp_path):
+    s = scenario(tmp_path)
+    assert len(s['events']) == 4 and len(s['sha256']) == 64
+    for text in ('{bad', json.dumps({'type':'probe'}), json.dumps({'type':'evil'})):
+        path = tmp_path / 'invalid.jsonl'; path.write_text(text)
+        with pytest.raises(ScenarioError): load_scenario(path)
+
+
+def test_replay_restart_isolation_and_deterministic_report(tmp_path):
+    s = scenario(tmp_path)
+    judge = lambda path: Judge(client_factory(path, LLMConfig('test','KEY',max_retries=0)))
+    with mock_assistants():
+        result = run([s], ['baseline','proposed'], tmp_path/'run', CONFIG, judge, mode='mock')
+    assert result['status'] == 'complete'
+    for system in ('baseline','proposed'):
+        probe = result['systems'][system]['probes'][0]
+        assert probe['status'] == 'completed' and probe['passed'] is None
+        assert result['systems'][system]['metrics']['quality']['overall_success']['denominator'] == 1
+        assert len(result['systems'][system]['events']) == 4
+    assert (tmp_path/'run'/'state'/'baseline'/'0'/'baseline'/'pilot.sqlite3').exists()
+    assert (tmp_path/'run'/'state'/'proposed'/'0'/'pilot.sqlite3').exists()
+    path = tmp_path/'run'/'results.json'; generate(path)
+    first = (path.parent/'report.md').read_bytes(), (path.parent/'results.csv').read_bytes()
+    generate(path)
+    assert first == ((path.parent/'report.md').read_bytes(), (path.parent/'results.csv').read_bytes())
+    assert 'not an evaluated answer' in path.read_text()
+
+
+def test_expectation_not_passed_to_assistant_and_judge_only_same_user(tmp_path, monkeypatch):
+    import evaluation.runner as r
+    s = scenario(tmp_path)
+    s['events'].insert(1, {'type':'start','user':'v','session':'s','ts':'2026-01-01T00:00:00Z'})
+    s['events'].insert(2, {'type':'msg','user':'v','session':'s','ts':'2026-01-01T00:00:00Z','text':'other user private'})
+    calls=[]
+    class Fake:
+        def __init__(self, path, config): pass
+        def start_session(self,*args): pass
+        def end_session(self,*args): pass
+        def chat(self,*args): calls.append(args); return NS(text='active', input_tokens=10)
+    class J:
+        client = None
+        def evaluate(self,q,exp,answer,evidence):
+            assert 'other user private' not in evidence
+            return Verdict(required_satisfied=True,prohibited_occurred=False,unsupported_claims=[],justification='ok')
+    monkeypatch.setitem(r.SYSTEMS,'baseline',Fake)
+    out=run([s],['baseline'],tmp_path/'out',CONFIG,J(),mode='mock')
+    assert all(len(args) == 4 and not any(isinstance(x,dict) for x in args) for args in calls)
+    assert out['systems']['baseline']['probes'][0]['passed'] is True
+
+
+def test_judge_validation_cache_and_null():
+    with pytest.raises(ValidationError): Verdict(required_satisfied='yes', prohibited_occurred=False, unsupported_claims=[], justification='bad')
+    value=Verdict(required_satisfied=None,prohibited_occurred=False,unsupported_claims=None,justification='unclear')
+    client=NS(generate_structured=Mock(return_value=NS(value=value)))
+    judge=Judge(client); exp={'should':'a','should_not':'b'}
+    assert judge.evaluate('q',exp,'answer',['source']).passed is None
+    assert Verdict(required_satisfied=True, prohibited_occurred=False, unsupported_claims=['invented claim'], justification='unsupported').passed is False
+    judge.evaluate('q',exp,'answer',['source'])
+    assert client.generate_structured.call_count == 1
+
+
+def test_failed_probes_counted_and_unassessed_metrics():
+    probes=[{'passed':True,'tags':['abstention'],'unsupported_claims':[],'prohibited_occurred':False},
+            {'passed':False,'tags':['abstention'],'unsupported_claims':None,'prohibited_occurred':None},
+            {'passed':None,'tags':['abstention'],'unsupported_claims':None,'prohibited_occurred':None}]
+    q=summarize(probes,[],[])['quality']
+    assert q['overall_success'] == {'numerator':1,'denominator':3,'rate':1/3,'unassessed':1}
+    assert q['abstention']['denominator'] == 3 and q['hallucination']['denominator'] == 1
+    assert q['retrieval_recall_at_k']['rate'] is None
+
+
+def test_cost_estimate_and_invalid_values(tmp_path):
+    s=scenario(tmp_path)
+    e=estimate([s],['baseline','proposed'],input_rate='1',output_rate='2',count_cost='.01',max_input=1000,max_output=10,max_retries=1)
+    assert Decimal(e['estimated_maximum']) > 0 and e['max_count_attempts'] > 0
+    with pytest.raises(BudgetError): estimate([s],['proposed'],input_rate=None,output_rate='2',count_cost='0',max_input=100,max_output=10,max_retries=0)
+
+
+def test_guard_reserves_before_all_provider_attempts_and_unknown_usage(tmp_path):
+    p=NS(responses=NS(input_tokens=NS(count=Mock(return_value=NS(input_tokens=100))),create=Mock(return_value=NS(usage=None))))
+    c=ResponsesClient(str(tmp_path/'client'),LLMConfig('m','KEY',max_output_tokens=10,max_retries=0,pricing=Pricing('1','1','2')),client=p)
+    guard=SpendingGuard(tmp_path/'budget.json','0.00001','0.001',10,1000)
+    with operation_guard(guard), pytest.raises(BudgetError): c.generate_text('system',[{'role':'user','content':'hello'}])
+    assert not p.responses.input_tokens.count.called and not p.responses.create.called
+    guard=SpendingGuard(tmp_path/'budget2.json','1','0.001',10,1000)
+    with operation_guard(guard), pytest.raises(BudgetError,match='Unknown usage'):
+        c.generate_text('system',[{'role':'user','content':'hello'}])
+    assert guard.stopped and len(guard.reservations) == 2 and guard.reserved > Decimal('0.001')
+    with pytest.raises(BudgetError): SpendingGuard(tmp_path/'bad.json','1',None,10,1000)
+
+
+def test_budget_exhaustion_keeps_partial_results(tmp_path):
+    s=scenario(tmp_path)
+    cfg={**CONFIG,'pricing':Pricing('1','1','1')}
+    judge=lambda p: Judge(client_factory(p,LLMConfig('test','KEY',max_retries=0,max_output_tokens=10,pricing=Pricing('1','1','1'))))
+    guard=lambda p: SpendingGuard(p,'0','0.01',10,1000)
+    with mock_assistants():
+        result=run([s],['baseline','proposed'],tmp_path/'out',cfg,judge,mode='mock',guard=guard)
+    assert result['status']=='budget_stopped' and (tmp_path/'out'/'results.json').exists()
+    assert result['systems']['baseline']['probes'][0]['status']=='pending'
+    assert result['systems']['proposed']['probes'][0]['status']=='pending'
+
+
+def test_cli_defaults_to_dry_run_and_live_requires_approval(tmp_path,capsys):
+    from evaluation.__main__ import main
+    scenario(tmp_path)
+    path=str(tmp_path/'test.jsonl')
+    assert main(['run',path])==0 and 'dry-run' in capsys.readouterr().out
+    with pytest.raises(SystemExit): main(['run','--mode','live','--output',str(tmp_path/'out'),path])
+    assert not (tmp_path/'out').exists()
+
+
+def test_guard_retries_each_reserve_and_cached_rate_is_conservative(tmp_path):
+    import openai
+    import httpx2
+    request=httpx2.Request('POST','https://example.invalid')
+    error=openai.APIConnectionError(request=request)
+    count=Mock(side_effect=[error, NS(input_tokens=10)])
+    create=Mock(return_value=NS(usage=NS(input_tokens=10,output_tokens=1,input_tokens_details=NS(cached_tokens=10)),status='completed',output=[],output_text='ok'))
+    provider=NS(responses=NS(input_tokens=NS(count=count),create=create))
+    config=LLMConfig('m','KEY',max_output_tokens=5,max_retries=1,backoff_seconds=0,pricing=Pricing('1','10','1'))
+    client=ResponsesClient(str(tmp_path/'db'),config,client=provider,sleep=lambda _: None)
+    guard=SpendingGuard(tmp_path/'ledger.json','1','0.001',5,1000)
+    with operation_guard(guard): client.generate_text('s',[{'role':'user','content':'m'}])
+    assert len(guard.reservations)==3
+    assert guard.reservations[-1]['maximum']==str(Decimal(155)/Decimal(1000000))
+    assert count.call_count==2 and create.call_count==1
+
+
+def test_retrieval_recall_annotations_count_only_instrumented():
+    probes=[{'passed':True,'tags':[], 'expected_evidence':['source1','source2'], 'retrieved_evidence':['source1'], 'unsupported_claims':[]},
+            {'passed':None,'tags':[], 'expected_evidence':['source3'], 'retrieved_evidence':None}]
+    assert summarize(probes,[],[])['quality']['retrieval_recall_at_k']=={'numerator':1,'denominator':2,'rate':.5,'unassessed':1}
+
+
+def test_live_budget_cannot_exceed_project_ceiling(tmp_path):
+    from evaluation.__main__ import main
+    scenario(tmp_path)
+    with pytest.raises(SystemExit):
+        main(['run','--mode','live','--approve-paid','--budget','6','--input-price','0','--cached-input-price','0','--output-price','0','--count-request-max','0','--output',str(tmp_path/'out'),str(tmp_path/'test.jsonl')])
+    assert not (tmp_path/'out').exists()

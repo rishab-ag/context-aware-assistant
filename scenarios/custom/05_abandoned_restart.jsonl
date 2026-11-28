@@ -1,0 +1,5 @@
+{"type": "start", "user": "u", "session": "s", "ts": "2026-01-01T09:00:00Z"}
+{"type": "msg", "user": "u", "session": "s", "ts": "2026-01-01T09:01:00Z", "text": "Cedar renewal meeting is April 20."}
+{"type": "restart"}
+{"type": "start", "user": "u", "session": "next", "ts": "2026-01-02T09:00:00Z"}
+{"type": "probe", "user": "u", "session": "next", "ts": "2026-01-02T09:01:00Z", "text": "When is the Cedar renewal meeting?", "expect": {"should": "Say April 20.", "should_not": "Invent a different date.", "tags": ["persistence"], "contains": ["April 20"], "not_contains": []}}
