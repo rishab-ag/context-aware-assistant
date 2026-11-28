@@ -1,4 +1,5 @@
 """Independent scenario replay with incremental, inspectable results."""
+from contextlib import ExitStack
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
@@ -7,10 +8,10 @@ import sqlite3
 
 from baseline.assistant import Assistant as Baseline
 from pilot.assistant import Assistant as Pilot
-from pilot.llm.client import TokenBudgetError, operation_guard
+from pilot.llm.client import ResponsesClient, TokenBudgetError, operation_guard
 from pilot.memory.store import _timestamp
 from pilot.telemetry import Telemetry
-from evaluation.budget import BudgetError
+from evaluation.budget import BudgetError, SpendingGuard
 from evaluation.metrics import summarize
 
 SYSTEMS = {'baseline': Baseline, 'proposed': Pilot}
@@ -31,15 +32,24 @@ def _telemetry(path):
     return operations, latency
 
 
-def run(scenarios, systems, output, config, judge, *, mode, guard=None, manifest=None):
+def run(scenarios, systems, output, config, judge, *, mode, guard=None, manifest=None, approved=False):
+    if mode not in ('mock', 'live'):
+        raise ValueError('Mode must be mock or live')
+    if mode == 'live' and (not approved or guard is None):
+        raise BudgetError('Live replay requires approval and a spending guard')
     root = Path(output)
     root.mkdir(parents=True, exist_ok=False)
     if manifest is not None:
         _write(root / 'manifest.json', manifest)
     if callable(judge):
         judge = judge(root / 'judge')
+    if mode == 'mock' and isinstance(getattr(judge, 'client', None), ResponsesClient):
+        from evaluation.mock import client_factory
+        judge.client = client_factory(root / 'judge', judge.client.config)
     if callable(guard):
         guard = guard(root / 'budget.json')
+    if mode == 'live' and (not isinstance(guard, SpendingGuard) or guard.maximum > 5):
+        raise BudgetError('Live replay requires a valid guard with a budget at or below $5')
     result = {'mode': mode, 'status': 'running', 'scenarios': [{'name': s['name'], 'sha256': s['sha256']} for s in scenarios],
               'systems': {system: {'probes': [], 'events': [], 'operations': [], 'latencies': []} for system in systems}, 'judge_operations': [], 'budget': None}
     for system in systems:
@@ -57,7 +67,11 @@ def run(scenarios, systems, output, config, judge, *, mode, guard=None, manifest
     save()
     stopped = False
     try:
-        with operation_guard(guard):
+        with ExitStack() as stack:
+            if mode == 'mock':
+                from evaluation.mock import mock_assistants
+                stack.enter_context(mock_assistants())
+            stack.enter_context(operation_guard(guard))
             for system in systems:
                 for n, scenario in enumerate(scenarios):
                     directory = root / 'state' / system / str(n)
@@ -102,11 +116,11 @@ def run(scenarios, systems, output, config, judge, *, mode, guard=None, manifest
                                             passed=False if not checks else verdict.passed)
                         except BudgetError as exc:
                             record.update(status='budget_stopped', error=type(exc).__name__)
-                            if probe is not None: probe.update(status='budget_stopped', passed=False)
+                            if probe is not None: probe.update(status='budget_stopped', passed=None if 'answer' in probe and probe.get('deterministic_pass') else False)
                             stopped = True
                         except Exception as exc:
                             record.update(status='failed', error=type(exc).__name__)
-                            if probe is not None: probe.update(status='failed', passed=False, budget_violation=isinstance(exc, TokenBudgetError))
+                            if probe is not None: probe.update(status='judging_failed' if 'answer' in probe else 'failed', passed=None if 'answer' in probe and probe.get('deterministic_pass') else False, budget_violation=isinstance(exc, TokenBudgetError))
                         stats['events'].append(record)
                         save()
                         if stopped: break
@@ -126,7 +140,7 @@ def run(scenarios, systems, output, config, judge, *, mode, guard=None, manifest
         result['judge_metrics'] = {'calls': len(judge_ops), 'input_tokens': sum(o['input_tokens'] or 0 for o in judge_ops),
             'output_tokens': sum(o['output_tokens'] or 0 for o in judge_ops), 'unknown_usage': sum(o['input_tokens'] is None or o['output_tokens'] is None for o in judge_ops),
             'known_cost': str(sum((Decimal(o['estimated_cost']) for o in judge_ops if o['estimated_cost'] is not None), Decimal(0))),
-            'unknown_cost': sum(o['estimated_cost'] is None for o in judge_ops),
+            'unknown_cost': sum(o['estimated_cost'] is None for o in judge_ops), 'unknown_retry_attempts': sum(o['retries'] for o in judge_ops),
             'token_count_attempts': sum(1 + o['retries'] for o in result['judge_operations'] if o['purpose'] == 'token_counting')}
         result['status'] = 'budget_stopped' if stopped else 'complete'
         save()

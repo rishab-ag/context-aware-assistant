@@ -221,3 +221,30 @@ def test_value_cannot_match_only_as_part_of_a_word(env):
     s, m = env; a = bootstrap(env)
     _, result = process(s, m, "Acme is inactive.", T, account=a, value="active")
     assert result.action == "IGNORE"
+
+
+def test_multiple_future_corrections_do_not_replace_current_value(env):
+    s, m = env; a = bootstrap(env)
+    first = T + timedelta(days=2)
+    second = T + timedelta(days=4)
+    text1 = 'Acme now is inactive at 2026-01-03T00:00:00+00:00.'
+    text2 = 'Acme now is pending at 2026-01-05T00:00:00+00:00.'
+    process(s, m, text1, T, account=a, value='inactive', effective=first)
+    process(s, m, text2, T + timedelta(hours=1), account=a, value='pending', effective=second)
+    before = m.as_of('u', a.account_id, T + timedelta(days=1))
+    assert {x['value'] for x in before} == {'active'}
+    midway = m.as_of('u', a.account_id, T + timedelta(days=3))
+    assert {x['value'] for x in midway} == {'inactive'}
+    after = m.as_of('u', a.account_id, T + timedelta(days=5))
+    assert {x['value'] for x in after} == {'pending'}
+
+
+@pytest.mark.xfail(strict=True, reason='Overlapping scheduled corrections need bitemporal reconstruction')
+def test_corrections_with_out_of_order_effective_dates_are_not_certain(env):
+    s, m = env; a = bootstrap(env)
+    later = T + timedelta(days=4)
+    earlier = T + timedelta(days=2)
+    process(s, m, 'Acme now is inactive at 2026-01-05T00:00:00+00:00.', T, account=a, value='inactive', effective=later)
+    process(s, m, 'Acme now is pending at 2026-01-03T00:00:00+00:00.', T + timedelta(hours=1), account=a, value='pending', effective=earlier)
+    midway = m.as_of('u', a.account_id, T + timedelta(days=3))
+    assert len([x for x in midway if x['lifecycle'] == 'active' and x['assertion_status'] == 'confirmed']) <= 1

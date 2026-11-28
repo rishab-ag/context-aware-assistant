@@ -32,7 +32,7 @@ def generate(path):
     from decimal import Decimal
     judged = [o for o in judge if o['purpose'] == 'evaluation']
     judge_cost = sum((Decimal(o['estimated_cost']) for o in judged if o['estimated_cost'] is not None), Decimal(0))
-    lines += ['', '## Judge usage', '', f"Calls: {len(judged)}; input tokens: {sum(o['input_tokens'] or 0 for o in judged)}; output tokens: {sum(o['output_tokens'] or 0 for o in judged)}; known estimated cost: {judge_cost}; unknown costs: {sum(o['estimated_cost'] is None for o in judged)}.", '', 'Equal or better comparisons require assessed results; an unassessed mock or failed probe is not evidence of comparative quality.', '', 'Token-count request cost and failed-request usage may be unknown.', '']
+    lines += ['', '## Judge usage', '', f"Calls: {len(judged)}; input tokens: {sum(o['input_tokens'] or 0 for o in judged)}; output tokens: {sum(o['output_tokens'] or 0 for o in judged)}; known estimated cost: {judge_cost}; unknown costs: {sum(o['estimated_cost'] is None for o in judged)}; additional retry attempts with unknown cost: {sum(o['retries'] for o in judged)}.", '', 'Equal or better comparisons require assessed results; an unassessed mock or failed probe is not evidence of comparative quality.', '', 'Token-count request cost and failed-request usage may be unknown.', '']
     comparisons = []
     for row in paired.values():
         if row.get('baseline_passed') is not None and row.get('proposed_passed') is not None:

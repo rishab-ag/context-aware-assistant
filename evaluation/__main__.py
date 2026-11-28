@@ -72,7 +72,7 @@ def main(argv=None):
     judge = lambda path: Judge(client_factory(path, llm_config) if args.mode == 'mock' else ResponsesClient(str(path), llm_config))
     guard = (lambda path: SpendingGuard(path, args.budget, args.count_request_max, args.input_margin, args.max_input)) if args.mode == 'live' else None
     with mock_assistants() if args.mode == 'mock' else nullcontext():
-        result = run(scenarios, systems, args.output, config, judge, mode=args.mode, guard=guard, manifest=manifest)
+        result = run(scenarios, systems, args.output, config, judge, mode=args.mode, guard=guard, manifest=manifest, approved=args.approve_paid)
     generate(Path(args.output) / 'results.json')
     print(json.dumps({'mode': args.mode, 'status': result['status'], 'output': args.output, 'estimate': cost}, indent=2))
     return 0 if result['status'] == 'complete' else 2

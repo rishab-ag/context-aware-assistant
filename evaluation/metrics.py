@@ -28,7 +28,7 @@ def summarize(probes, operations, latencies, events=()):
     def costs(purpose):
         subset = [o for o in operations if o['purpose'] in purpose]
         vals = [o['estimated_cost'] for o in subset]
-        return {'known_total': str(sum((Decimal(v) for v in vals if v is not None), Decimal(0))), 'unknown_operations': sum(v is None for v in vals)}
+        return {'known_total': str(sum((Decimal(v) for v in vals if v is not None), Decimal(0))), 'unknown_operations': sum(v is None for v in vals), 'unknown_retry_attempts': sum(o['retries'] for o in subset)}
     e = {'reply_input_tokens_average': sum(calls) / len(calls) if calls else None, 'reply_input_tokens_max': max(calls) if calls else None,
          'reply_tokens_sample_size': len(calls), 'generation_input_tokens': sum(o['input_tokens'] or 0 for o in operations if o['purpose'] == 'generation'),
          'generation_output_tokens': sum(o['output_tokens'] or 0 for o in operations if o['purpose'] == 'generation'),

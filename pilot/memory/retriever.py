@@ -104,14 +104,14 @@ def _match_query(terms: tuple[str, ...]) -> str:
     return " OR ".join('"' + t + '"' for t in terms)
 
 
-def _passages(text: str, accounts: tuple[Account, ...], allowed: set[str]) -> list[tuple[str, str]]:
+def _passages(text: str, accounts: tuple[Account, ...], allowed: set[str], matcher=_mentioned) -> list[tuple[str, str]]:
     """Only whole sentences explicitly naming exactly one authorized account."""
     result = []
     for sentence in _SPLIT.split(text):
         sentence = sentence.strip()
         if not sentence:
             continue
-        mentions = _mentioned(sentence, accounts)
+        mentions = matcher(sentence, accounts)
         if len(mentions) == 1 and mentions[0].account_id in allowed:
             result.append((mentions[0].account_id, sentence))
     return result
@@ -179,12 +179,24 @@ class MemoryRetriever:
             return self._collect(conn, request, accounts, selected, allowed, instant, match, search_match)
 
     def _collect(self, conn, req, accounts, selected, allowed, instant, match, search_match) -> RetrievalResult:
+        # Compile account names once per retrieval rather than once per passage.
+        patterns = [(re.compile(r"(?<!\w)" + re.escape(name) + r"(?!\w)", re.IGNORECASE), account)
+                    for account in accounts for name in (account.name, *account.aliases) if name.strip()]
+        def mentioned(text, _accounts):
+            spans = [(m.start(), m.end(), account) for pattern, account in patterns for m in pattern.finditer(text)]
+            result = []
+            for start, end, account in spans:
+                if any(a <= start and b >= end and (a, b) != (start, end) for a, b, _ in spans):
+                    continue
+                if account not in result:
+                    result.append(account)
+            return result
         memory_matches = set()
         message_rows = []
         placeholders = ",".join("?" for _ in allowed)
         if search_match:
             memory_matches = {r[0] for r in conn.execute(f"SELECT m.memory_id FROM memory_fts f JOIN memories m ON m.rowid=f.rowid WHERE memory_fts MATCH ? AND m.user_id=? AND m.account_id IN ({placeholders}) AND m.recorded_at<=?", (search_match, req.user_id, *req.account_ids, instant))}
-            memory_matches.update(r[0] for r in conn.execute(f"SELECT DISTINCT mem.memory_id FROM message_fts f JOIN messages msg ON msg.rowid=f.rowid JOIN memory_sources src ON src.user_id=msg.user_id AND src.message_id=msg.message_id JOIN memories mem ON mem.user_id=src.user_id AND mem.memory_id=src.memory_id WHERE message_fts MATCH ? AND mem.user_id=? AND mem.account_id IN ({placeholders}) AND mem.recorded_at<=? AND msg.timestamp<=?", (search_match,req.user_id,*req.account_ids,instant,instant)))
+            memory_matches.update(r[0] for r in conn.execute(f"SELECT DISTINCT mem.memory_id FROM message_fts f CROSS JOIN messages msg CROSS JOIN memory_sources src CROSS JOIN memories mem WHERE message_fts MATCH ? AND msg.rowid=f.rowid AND src.user_id=msg.user_id AND src.message_id=msg.message_id AND mem.user_id=src.user_id AND mem.memory_id=src.memory_id AND mem.user_id=? AND mem.account_id IN ({placeholders}) AND mem.recorded_at<=? AND msg.timestamp<=?", (search_match,req.user_id,*req.account_ids,instant,instant)))
             message_rows = conn.execute("SELECT m.* FROM message_fts f JOIN messages m ON m.rowid=f.rowid WHERE message_fts MATCH ? AND m.user_id=? AND m.role='user' AND m.timestamp<=? ORDER BY m.message_id", (search_match, req.user_id, instant)).fetchall()
         temporary_sources = {}
         for row in conn.execute(f"SELECT s.message_id,s.quote,m.account_id FROM memory_sources s JOIN memories m ON m.user_id=s.user_id AND m.memory_id=s.memory_id JOIN messages msg ON msg.user_id=s.user_id AND msg.message_id=s.message_id WHERE m.user_id=? AND m.account_id IN ({placeholders}) AND m.scope='temporary' AND m.recorded_at<=? AND msg.timestamp<=?", (req.user_id,*req.account_ids,instant,instant)):
@@ -199,13 +211,12 @@ class MemoryRetriever:
         records = []  # (evidence, locally scoped ranking text)
         wants_preferences = any(word in req.intent.casefold() for word in ("draft", "proposal", "communication", "email"))
         for account in selected:
-            if req.historical:
-                rows = conn.execute("SELECT * FROM memories WHERE user_id=? AND account_id=? AND recorded_at<=? AND (valid_from IS NULL OR valid_from<=?) ORDER BY recorded_at,memory_id", (req.user_id, account.account_id, instant, instant)).fetchall()
-                memories = [dict(row) for row in rows]
-            else:
-                memories = list(self.manager.as_of(req.user_id, account.account_id, req.as_of))
+            rows = conn.execute("SELECT * FROM memories WHERE user_id=? AND account_id=? AND recorded_at<=? AND (valid_from IS NULL OR valid_from<=?) ORDER BY recorded_at,memory_id", (req.user_id, account.account_id, instant, instant)).fetchall()
+            memories = [dict(row) for row in rows]
             for m in memories:
-                if any(a.account_id != account.account_id for a in _mentioned(" ".join((m["subject"], m["attribute"], m["value"])), accounts)):
+                if not req.historical and m["lifecycle"] == "superseded" and m["changed_recorded_at"] and m["changed_recorded_at"] <= instant and m["valid_to"] and m["valid_to"] <= instant:
+                    continue
+                if any(a.account_id != account.account_id for a in mentioned(" ".join((m["subject"], m["attribute"], m["value"])), accounts)):
                     continue
                 sid = m["stakeholder_id"]
                 stakeholder_match = bool(sid and sid in req.stakeholder_ids)
@@ -217,12 +228,12 @@ class MemoryRetriever:
                 for s in source_rows:
                     if not s["quote"] or s["quote"] not in s["content"]:
                         continue
-                    pieces = _passages(s["quote"], accounts, {account.account_id})
+                    pieces = _passages(s["quote"], accounts, {account.account_id}, mentioned)
                     if pieces:
                         for _, fragment in pieces:
                             if _contains(fragment, m["value"]):
                                 sources.append(Source(message_id=s["message_id"],quote=fragment,timestamp=datetime.fromisoformat(s["timestamp"])))
-                    elif not _mentioned(s["quote"], accounts) and all(a.account_id == account.account_id for a in _mentioned(s["content"], accounts)):
+                    elif not mentioned(s["quote"], accounts) and all(a.account_id == account.account_id for a in mentioned(s["content"], accounts)):
                         sources.append(Source(message_id=s["message_id"],quote=s["quote"],timestamp=datetime.fromisoformat(s["timestamp"])))
                 if not sources:
                     continue
@@ -245,7 +256,7 @@ class MemoryRetriever:
                 e = Evidence(evidence_id=m["memory_id"],account_id=account.account_id,text=text,sources=tuple(sources),timestamp=datetime.fromisoformat(m["recorded_at"]),valid_from=datetime.fromisoformat(m["valid_from"]) if m["valid_from"] else None,valid_to=datetime.fromisoformat(valid_to) if valid_to else None,assertion_status=m["assertion_status"],lifecycle=lifecycle,scope=m["scope"],applicability=applicability,retrieval_method="fts_memory" if m["memory_type"] == "event" else "structured",ranking=Ranking(lexical_match=relevant,preference_for_intent=pref,stakeholder_match=stakeholder_match,evidence_quality=quality,bm25=None),memory_type=m["memory_type"],stakeholder_id=m["stakeholder_id"],event_status=m["event_status"])
                 records.append((e, " ".join((m["subject"],m["attribute"],m["value"],*(source.quote for source in sources)))))
         for row in message_rows:
-            for aid, passage in _passages(row["content"], accounts, allowed):
+            for aid, passage in _passages(row["content"], accounts, allowed, mentioned):
                 if _in_question(passage, row["content"]) or not temporary_allowed(aid, row["message_id"], passage):
                     continue
                 src = Source(message_id=row["message_id"],quote=passage,timestamp=datetime.fromisoformat(row["timestamp"]))
@@ -281,7 +292,7 @@ class MemoryRetriever:
         if req.session_id and req.recent_limit:
             rows = conn.execute("SELECT * FROM messages WHERE user_id=? AND session_id=? AND timestamp<=? ORDER BY timestamp DESC,message_id DESC LIMIT ?", (req.user_id,req.session_id,instant,req.recent_limit)).fetchall()
             for row in reversed(rows):
-                for aid, passage in _passages(row["content"],accounts,allowed):
+                for aid, passage in _passages(row["content"],accounts,allowed,mentioned):
                     if not temporary_allowed(aid, row["message_id"], passage):
                         continue
                     key = (aid,str(row["message_id"]),passage.casefold().strip(),"fts_message")
