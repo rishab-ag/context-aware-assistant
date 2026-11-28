@@ -101,6 +101,18 @@ def _cost(pricing: Pricing | None, inp: int | None, out: int | None, cached: int
     return str(((inp - cached) * pricing.input + cached * pricing.cached_input + out * pricing.output) / Decimal(1_000_000))
 
 
+def _is_quota_or_billing_error(error: openai.RateLimitError) -> bool:
+    """Recognize explicit non-transient quota/billing signals without logging them."""
+    signals = [getattr(error, "code", None), getattr(error, "type", None)]
+    body = getattr(error, "body", None)
+    if isinstance(body, dict):
+        nested = body.get("error")
+        for item in (body, nested):
+            if isinstance(item, dict):
+                signals.extend((item.get("code"), item.get("type"), item.get("message")))
+    return any(isinstance(value, str) and any(word in value.casefold() for word in ("quota", "billing", "credit balance", "credit_balance")) for value in signals)
+
+
 class ResponsesClient:
     def __init__(self, data_dir: str, config: LLMConfig, *, client: Any = None, sleep: Callable[[float], None] = time.sleep) -> None:
         if not isinstance(config, LLMConfig):
@@ -124,6 +136,8 @@ class ResponsesClient:
                     value = fn(**deepcopy(params), timeout=self.config.timeout_seconds)
                     return value, retries
                 except (openai.RateLimitError, openai.APIConnectionError, openai.InternalServerError) as exc:
+                    if isinstance(exc, openai.RateLimitError) and _is_quota_or_billing_error(exc):
+                        raise RateLimitError("Provider quota or billing limit") from exc
                     if retries >= self.config.max_retries:
                         if isinstance(exc, openai.RateLimitError):
                             raise RateLimitError("Provider rate limit") from exc

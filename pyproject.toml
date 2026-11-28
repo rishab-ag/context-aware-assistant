@@ -13,3 +13,4 @@ include = ["pilot*", "baseline*", "evaluation*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["live: paid live API test; requires --run-live and an explicit opt-in environment variable"]

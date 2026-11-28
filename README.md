@@ -8,7 +8,7 @@ Python 3.11 or later is required. Install runtime requirements with `pip install
 
 The future harness supplies `config` with `model` (provider model name) and `api_key_env` (the name of the environment variable containing the API key). Neither is read during import. The standalone client uses OpenAI; `Assistant.chat()` is not yet connected to it. Never commit credentials.
 
-The supplied sample scenario files and the midday update were not provided with the assignment text used here. Running scenarios, evaluation, and reporting API spend are later-phase deliverables; live generation attempts returned HTTP 429, so successful live generation has not been verified. See [architecture](docs/architecture.md) and [decisions](DECISIONS.md).
+The supplied sample scenario files and the midday update were not provided with the assignment text used here. Running scenarios, evaluation, and reporting API spend are later-phase deliverables; the two explicitly approved `gpt-5.4-mini` live checks subsequently passed; see [live validation](docs/live-validation.md). See [architecture](docs/architecture.md) and [decisions](DECISIONS.md).
 
 For a standard-library persistence test run, use `python -m unittest discover -s tests -p test_store.py -v`. Runtime state is stored in `pilot.sqlite3` under the `data_dir` passed to `Assistant`. Naive input timestamps are treated as UTC; aware timestamps are normalized to UTC.
 
@@ -18,13 +18,13 @@ Install dependencies with `python -m pip install -r requirements.txt`. Construct
 
 Reply calls use the provider's input-token count endpoint and refuse counts over 8,000; actual provider usage is checked after generation too. The client never truncates content or uses provider conversation history. SDK retries are disabled; the wrapper retries transient rate limits, connection errors and server errors only. Telemetry is written to `telemetry.sqlite3` under `data_dir`, with no prompts or credentials. The count endpoint returns a preflight count, not billable usage: its cost is recorded as unknown, not zero. Provider usage, cached tokens and configured pricing yield estimated generation cost only when all required values are available; unknown values remain unknown. The SDK's strict-schema helper is private, so its version is pinned and changes require review.
 
-The optional paid live test requires explicit opt-in: `PILOT_LIVE_TEST=1 .venv/bin/python -m pytest tests/test_llm.py -k live`. It loads `.env` after opt-in. Choose a model that supports Responses input counting and structured outputs. Attempts returned HTTP 429 before generation. Avoid placing keys in shell history; set `OPENAI_API_KEY` securely in your environment instead.
+The optional paid live test requires explicit opt-in: `PILOT_LIVE_TEST=1 .venv/bin/python -m pytest --run-live tests/test_llm.py -k live`. It loads `.env` after opt-in. Choose a model that supports Responses input counting and structured outputs. An earlier model attempt returned HTTP 429; the later approved `gpt-5.4-mini` text test passed. Avoid placing keys in shell history; set `OPENAI_API_KEY` securely in your environment instead.
 
 ## Extraction candidates
 
 `MemoryExtractor(store, client).extract(user_id, message_id, accounts)` reads an existing user message and bounded same-session context, then returns validated but unverified candidates. Use the memory manager to supply persisted user-scoped identity snapshots; direct extractor calls accept caller-supplied snapshots. Quotes are checked against the original message, but that does not prove their meaning supports a candidate. The separate memory manager can persist evidence-linked candidates; these remain unverified model proposals. See [architecture](docs/architecture.md) for ambiguity, time and trust limitations.
 
-The optional paid extraction test runs only when `PILOT_LIVE_EXTRACTION=1`, `PILOT_LIVE_MODEL` and `OPENAI_API_KEY` are set; its generation attempt returned HTTP 429.
+The optional paid extraction test runs only when `PILOT_LIVE_EXTRACTION=1`, `PILOT_LIVE_MODEL` and `OPENAI_API_KEY` are set; an earlier attempt returned HTTP 429; the later approved `gpt-5.4-mini` extraction test passed.
 
 ## Memory management
 
@@ -54,8 +54,10 @@ docker compose run --rm app ls -la /data
 docker compose down
 ```
 
-For the optional paid live tests, set `OPENAI_API_KEY` and `PILOT_MODEL` in `.env`, then run `docker compose run --rm -e PILOT_LIVE_TEST=1 app python -m pytest tests/test_llm.py -k live -q` or use `-e PILOT_LIVE_EXTRACTION=1` with `tests/test_extraction.py`. Compose passes variables from the optional `.env` file; use `-e NAME` for shell-provided values not already in that file. Live tests were not run during Docker validation. Environment variables are visible to processes and container inspection; use a suitable secret-management mechanism for production.
+For the optional paid live tests, set `OPENAI_API_KEY` and `PILOT_MODEL` in `.env`, then run `docker compose run --rm -e PILOT_LIVE_TEST=1 app python -m pytest --run-live tests/test_llm.py -k live -q` or use `-e PILOT_LIVE_EXTRACTION=1` with `python -m pytest --run-live tests/test_extraction.py -k live -q`. Compose passes variables from the optional `.env` file; use `-e NAME` for shell-provided values not already in that file. Live tests were not run during Docker validation. Environment variables are visible to processes and container inspection; use a suitable secret-management mechanism for production.
 
 **Destructive:** `docker compose down -v` removes the named volume and its databases. Back up any needed data before using it. Docker test runs use pytest temporary directories, not `/data`. The base-image digest and Python dependencies are pinned, but package hashes and an SBOM are not included; updating pins requires a rebuild and review.
 
 Optional price variables `PILOT_INPUT_PRICE_PER_MILLION`, `PILOT_CACHED_INPUT_PRICE_PER_MILLION`, and `PILOT_OUTPUT_PRICE_PER_MILLION` must be set together. When omitted, estimated costs are unknown.
+
+Paid calls require explicit approval. Use mocked tests by default and follow the cost controls in [AGENTS.md](AGENTS.md).

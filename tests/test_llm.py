@@ -125,6 +125,7 @@ def test_mismatch_below_limit_reports_actual(setup):
     assert result.preflight_input_tokens == 20 and result.input_tokens == 22
 
 
+@pytest.mark.live
 def test_live_requires_explicit_opt_in(tmp_path):
     import os
     if os.environ.get("PILOT_LIVE_TEST") != "1":
@@ -132,7 +133,7 @@ def test_live_requires_explicit_opt_in(tmp_path):
     from dotenv import load_dotenv
     load_dotenv(override=False)
     model = os.environ.get("PILOT_MODEL") or os.environ["PILOT_LIVE_MODEL"]
-    c = ResponsesClient(str(tmp_path), LLMConfig(model, "OPENAI_API_KEY"))
+    c = ResponsesClient(str(tmp_path), LLMConfig(model, "OPENAI_API_KEY", max_retries=0))
     result = c.generate_text("Reply briefly.", [{"role":"user", "content":"Say hello."}])
     assert result.text and result.preflight_input_tokens == result.input_tokens
 
@@ -159,3 +160,20 @@ def test_invalid_count_fails_closed_and_missing_cached_cost_unknown(setup):
     create.return_value = response(cached=None)
     c.generate_text("x", [{"role":"user", "content":"x"}])
     assert c.telemetry.operations()[-1].estimated_cost is None
+
+
+@pytest.mark.parametrize("body", [
+    {"code": "insufficient_quota"},
+    {"error": {"type": "billing_hard_limit_reached"}},
+    {"error": {"message": "Your credit balance is exhausted"}},
+])
+def test_quota_and_billing_errors_are_not_retried(setup, body):
+    c, _, create, _ = setup
+    request = httpx2.Request("POST", "https://api.openai.com/v1/responses")
+    reply = httpx2.Response(429, request=request)
+    create.side_effect = openai.RateLimitError("unavailable", response=reply, body=body)
+    from pilot.llm.client import RateLimitError
+    with pytest.raises(RateLimitError):
+        c.generate_text("x", [{"role": "user", "content": "x"}])
+    assert create.call_count == 1
+    assert c.telemetry.operations()[-1].retries == 0

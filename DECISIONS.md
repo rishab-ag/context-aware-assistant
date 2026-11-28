@@ -55,3 +55,7 @@ Use one non-root Python 3.12 slim container with SQLite and a named `/data` volu
 ## Runtime configuration and live validation
 
 An explicit runtime initializer loads an optional `.env` without overwriting process environment, chooses a model from `PILOT_MODEL` or `PILOT_LIVE_MODEL`, and initializes both databases under a configurable `data_dir`. Native defaults to `data`; Compose defaults to `/data`. The mandatory harness constructor remains unchanged. Pricing is never hardcoded: all three rates must be explicitly configured or cost remains unknown. Native and Docker configuration presence was checked without displaying credentials. Live input token counting succeeded, but generation attempts received HTTP 429; no successful live output or actual generation cost can be claimed.
+
+## Approved live checks
+
+Two explicitly approved `gpt-5.4-mini` live tests passed with retries disabled; their provider usage and estimated generation cost are recorded in `docs/live-validation.md`. All further development uses mocked responses unless explicitly authorized. Earlier failed requests have unknown usage or cost, so total project spend is not established.
