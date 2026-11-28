@@ -142,3 +142,18 @@ class MemoryStore:
             cursor = conn.execute("UPDATE messages SET processing_status = ? WHERE user_id = ? AND message_id = ? AND role = 'user'", (status, user_id, message_id))
             if cursor.rowcount != 1:
                 raise ValueError("User message does not exist for user")
+
+    def get_message(self, user_id: str, message_id: int) -> Message | None:
+        """Read one message only within its owner's scope."""
+        with self._connection() as conn:
+            rows = conn.execute("SELECT * FROM messages WHERE user_id = ? AND message_id = ?", (user_id, message_id)).fetchall()
+            messages = self._messages(rows)
+            return messages[0] if messages else None
+
+    def prior_session_messages(self, user_id: str, session_id: str, before_id: int, limit: int) -> list[Message]:
+        """Return a bounded, oldest-first window preceding the source insertion."""
+        if limit < 0:
+            raise ValueError("limit must be non-negative")
+        with self._connection() as conn:
+            rows = conn.execute("SELECT * FROM messages WHERE user_id = ? AND session_id = ? AND message_id < ? ORDER BY message_id DESC LIMIT ?", (user_id, session_id, before_id, limit)).fetchall()
+            return self._messages(list(reversed(rows)))

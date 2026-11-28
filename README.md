@@ -1,6 +1,6 @@
 # Pilot memory foundation
 
-Pilot is an account manager assistant intended to recall account-specific history across sessions while grounding answers in evidence. SQLite persistence, session lifecycle and a standalone OpenAI Responses client are implemented. `chat()` raises `NotImplementedError`; memory extraction, retrieval, context construction and evaluation are not implemented.
+Pilot is an account manager assistant intended to recall account-specific history across sessions while grounding answers in evidence. SQLite persistence, session lifecycle and a standalone OpenAI Responses client are implemented. `chat()` raises `NotImplementedError`; a standalone extraction candidate pipeline exists, but durable memory mutation, retrieval, context construction and evaluation are not implemented.
 
 ## Setup
 
@@ -19,3 +19,9 @@ Install dependencies with `python -m pip install -r requirements.txt`. Construct
 Reply calls use the provider's input-token count endpoint and refuse counts over 8,000; actual provider usage is checked after generation too. The client never truncates content or uses provider conversation history. SDK retries are disabled; the wrapper retries transient rate limits, connection errors and server errors only. Telemetry is written to `telemetry.sqlite3` under `data_dir`, with no prompts or credentials. The count endpoint returns a preflight count, not billable usage: its cost is recorded as unknown, not zero. Provider usage, cached tokens and configured pricing yield estimated generation cost only when all required values are available; unknown values remain unknown. The SDK's strict-schema helper is private, so its version is pinned and changes require review.
 
 The optional paid live test requires explicit opt-in: `PILOT_LIVE_TEST=1 PILOT_LIVE_MODEL=<your-model> .venv/bin/python -m pytest tests/test_llm.py -k live`. Choose a model that supports Responses input counting and structured outputs. It has not been run. Avoid placing keys in shell history; set `OPENAI_API_KEY` securely in your environment instead.
+
+## Extraction candidates
+
+`MemoryExtractor(store, client).extract(user_id, message_id, accounts)` reads an existing user message and bounded same-session context, then returns validated but unverified candidates. Account objects are trusted caller-supplied, user-tagged snapshots; no identity database exists yet. Quotes are checked against the original message, but that does not prove their meaning supports a candidate. No memories are persisted. See [architecture](docs/architecture.md) for ambiguity, time and trust limitations.
+
+The optional paid extraction test runs only when `PILOT_LIVE_EXTRACTION=1`, `PILOT_LIVE_MODEL` and `OPENAI_API_KEY` are set; it has not been run.
