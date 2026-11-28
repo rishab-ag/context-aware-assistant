@@ -1,1 +1,2 @@
-# No runtime dependencies in the foundation.
+openai==3.60.0
+pydantic==2.14.4

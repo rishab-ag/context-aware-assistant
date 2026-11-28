@@ -1,0 +1,159 @@
+from decimal import Decimal
+from types import SimpleNamespace as NS
+from unittest.mock import Mock
+
+import openai
+import httpx2
+import pytest
+from pydantic import BaseModel
+
+from pilot.llm.client import (ConfigurationError, CredentialsError, CountError, InvalidResponseError,
+    IncompleteResponseError, LLMConfig, NetworkError, Pricing, ProviderError, RefusalError,
+    ResponsesClient, TokenBudgetError)
+from pilot.telemetry import Telemetry
+
+
+class Answer(BaseModel):
+    answer: str
+
+
+def response(text='{"answer":"yes"}', inp=20, out=5, cached=3, status="completed", output=None):
+    return NS(usage=NS(input_tokens=inp, output_tokens=out, input_tokens_details=NS(cached_tokens=cached)),
+              status=status, output=output if output is not None else [], output_text=text)
+
+
+@pytest.fixture
+def setup(tmp_path):
+    count = Mock(return_value=NS(input_tokens=20))
+    create = Mock(return_value=response())
+    provider = NS(responses=NS(input_tokens=NS(count=count), create=create))
+    cfg = LLMConfig("test-model", "TEST_KEY", max_retries=1, backoff_seconds=0,
+                    pricing=Pricing(Decimal("2"), Decimal("1"), Decimal("4")))
+    c = ResponsesClient(str(tmp_path), cfg, client=provider, sleep=lambda _: None)
+    return c, count, create, tmp_path
+
+
+def test_config_credentials(monkeypatch, tmp_path):
+    with pytest.raises(ConfigurationError): LLMConfig("", "KEY")
+    with pytest.raises(ConfigurationError): LLMConfig("model", "KEY", max_retries=-1)
+    with pytest.raises(ConfigurationError): Pricing(-1, 0, 0)
+    monkeypatch.delenv("DOES_NOT_EXIST_TEST", raising=False)
+    with pytest.raises(CredentialsError): ResponsesClient(str(tmp_path), LLMConfig("m", "DOES_NOT_EXIST_TEST"))
+
+
+def test_text_and_cost_and_telemetry_restart(setup):
+    client, count, create, path = setup
+    result = client.generate_text("system", [{"role": "user", "content": "private"}])
+    assert result.input_tokens == 20 and result.output_tokens == 5
+    count_args, generation_args = count.call_args.kwargs, create.call_args.kwargs
+    for key in ("model", "instructions", "input", "truncation", "timeout"):
+        assert count_args[key] == generation_args[key]
+    assert generation_args["store"] is False
+    ops = Telemetry(str(path)).operations()
+    assert [o.purpose for o in ops] == ["token_counting", "generation"]
+    assert ops[0].usage_source == "preflight" and ops[0].estimated_cost is None
+    assert ops[1].estimated_cost == "0.000057" and ops[1].usage_source == "provider"
+    assert "private" not in repr(ops)
+
+
+def test_structured_payload_identical_and_helper_unlimited(setup):
+    client, count, create, _ = setup
+    count.return_value = NS(input_tokens=9000)
+    create.return_value = response(inp=9000)
+    result = client.generate_structured("x", [{"role": "user", "content": "y"}], Answer, purpose="extraction")
+    assert result.value.answer == "yes"
+    assert count.call_args.kwargs["text"] == create.call_args.kwargs["text"]
+    assert client.telemetry.operations()[-1].purpose == "extraction"
+
+
+def test_invalid_structured_response_and_refusal_and_incomplete(setup):
+    c, _, create, _ = setup
+    create.return_value = response(text='{"answer":3}')
+    with pytest.raises(InvalidResponseError): c.generate_structured("x", [{"role":"user", "content":"x"}], Answer, purpose="query_analysis")
+    create.return_value = response(output=[NS(content=[NS(type="refusal")])])
+    with pytest.raises(RefusalError): c.generate_text("x", [{"role":"user", "content":"x"}])
+    create.return_value = response(status="incomplete")
+    with pytest.raises(IncompleteResponseError): c.generate_text("x", [{"role":"user", "content":"x"}])
+    assert not c.telemetry.operations()[-1].success
+
+
+def test_budget_boundary_and_provider_overrun(setup):
+    c, count, create, _ = setup
+    count.return_value = NS(input_tokens=8000)
+    create.return_value = response(inp=8000)
+    assert c.generate_text("x", [{"role":"user", "content":"x"}]).input_tokens == 8000
+    count.return_value = NS(input_tokens=8001)
+    with pytest.raises(TokenBudgetError): c.generate_text("x", [{"role":"user", "content":"x"}])
+    assert create.call_count == 1
+    count.return_value = NS(input_tokens=7999)
+    create.return_value = response(inp=8001)
+    with pytest.raises(TokenBudgetError): c.generate_text("x", [{"role":"user", "content":"x"}])
+    assert c.telemetry.operations()[-1].input_tokens == 8001
+    assert not c.telemetry.operations()[-1].success
+
+
+def test_count_failure_and_retry_limits(setup):
+    c, count, create, _ = setup
+    count.side_effect = openai.APIConnectionError(request=httpx2.Request("POST", "https://api.openai.com/v1/responses"))
+    with pytest.raises(CountError): c.generate_text("x", [{"role":"user", "content":"x"}])
+    assert count.call_count == 2 and create.call_count == 0
+    assert c.telemetry.operations()[-1].retries == 1
+
+
+def test_generation_retry_and_nonretryable(setup):
+    c, count, create, _ = setup
+    create.side_effect = [openai.APIConnectionError(request=httpx2.Request("POST", "https://api.openai.com/v1/responses")), response()]
+    c.generate_text("x", [{"role":"user", "content":"x"}])
+    assert create.call_count == 2 and c.telemetry.operations()[-1].retries == 1
+    create.reset_mock()
+    create.side_effect = openai.APIError("bad", request=httpx2.Request("POST", "https://api.openai.com/v1/responses"), body=None)
+    with pytest.raises(ProviderError): c.generate_text("x", [{"role":"user", "content":"x"}])
+    assert create.call_count == 1
+
+
+def test_missing_usage_yields_failure_unknown_cost(setup):
+    c, _, create, _ = setup
+    create.return_value = response(inp=None)
+    with pytest.raises(InvalidResponseError): c.generate_text("x", [{"role":"user", "content":"x"}])
+    assert c.telemetry.operations()[-1].estimated_cost is None
+
+
+def test_mismatch_below_limit_reports_actual(setup):
+    c, _, create, _ = setup
+    create.return_value = response(inp=22)
+    result = c.generate_text("x", [{"role":"user", "content":"x"}])
+    assert result.preflight_input_tokens == 20 and result.input_tokens == 22
+
+
+def test_live_requires_explicit_opt_in(tmp_path):
+    import os
+    if os.environ.get("PILOT_LIVE_TEST") != "1":
+        pytest.skip("Set PILOT_LIVE_TEST=1, PILOT_LIVE_MODEL and OPENAI_API_KEY for a paid API test")
+    model = os.environ["PILOT_LIVE_MODEL"]
+    c = ResponsesClient(str(tmp_path), LLMConfig(model, "OPENAI_API_KEY"))
+    result = c.generate_text("Reply briefly.", [{"role":"user", "content":"Say hello."}])
+    assert result.text and result.preflight_input_tokens == result.input_tokens
+
+
+def test_rate_limit_retries_are_bounded(setup):
+    c, _, create, _ = setup
+    request = httpx2.Request("POST", "https://api.openai.com/v1/responses")
+    reply = httpx2.Response(429, request=request)
+    create.side_effect = openai.RateLimitError("limited", response=reply, body=None)
+    from pilot.llm.client import RateLimitError
+    with pytest.raises(RateLimitError):
+        c.generate_text("x", [{"role":"user", "content":"x"}])
+    assert create.call_count == 2
+    assert c.telemetry.operations()[-1].retries == 1
+
+
+def test_invalid_count_fails_closed_and_missing_cached_cost_unknown(setup):
+    c, count, create, _ = setup
+    count.return_value = NS(input_tokens=None)
+    with pytest.raises(CountError):
+        c.generate_text("x", [{"role":"user", "content":"x"}])
+    assert not create.called
+    count.return_value = NS(input_tokens=20)
+    create.return_value = response(cached=None)
+    c.generate_text("x", [{"role":"user", "content":"x"}])
+    assert c.telemetry.operations()[-1].estimated_cost is None

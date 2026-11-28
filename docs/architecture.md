@@ -1,6 +1,6 @@
 # Architecture
 
-SQLite persistence and session lifecycle are implemented. Extraction, retrieval, context construction, response generation and evaluation remain proposed.
+SQLite persistence, session lifecycle, and a standalone OpenAI Responses client are implemented. Extraction, retrieval, context construction, assistant orchestration and evaluation remain proposed.
 
 ## Diagnosis and requirements
 
@@ -60,3 +60,13 @@ Naive datetimes are assumed to represent UTC; aware datetimes are normalized to 
 Starting a session atomically creates its user if necessary. A repeated identical start for an open session and an identical end are idempotent; conflicting starts, reopening an ended session, conflicting end times and unknown sessions raise `ValueError`. The storage layer does not currently restrict messages by session ended state or timestamp. It accepts `pending`, `processed` and `failed` statuses, with `pending` as the default; only user messages are selected for processing or status changes. Existing messages cannot be edited through this API.
 
 SQLite's default rollback journal is retained: this local, initially single-process workload does not yet justify WAL's extra sidecar/checkpoint and deployment considerations. A five-second SQLite busy timeout allows transient lock contention to clear, but a sustained conflict still raises an error. WAL and concurrent writers should be evaluated with measurements if concurrency becomes a requirement. No schema migration system or at-rest encryption is implemented.
+
+## Responses client and telemetry
+
+The client takes a configured model and API-key environment variable, output limit, timeout, bounded retry settings and optional per-million-token pricing. The SDK is pinned to a version whose Responses input-token and generation methods are present; its strict-schema conversion helper is private and therefore must be reviewed when upgrading. `generate_text` is the user-facing operation; structured generation takes an explicit helper purpose and validates the returned JSON with the supplied Pydantic model.
+
+Before every call, a deep-copied request containing model, instructions, all text messages, disabled truncation and any structured schema is sent to the provider input-token endpoint. Generation receives the same input-bearing fields, plus `store=False` and the output limit; it uses no conversation ID, response ID, tools or hidden provider context. Reply calls over 8,000 are refused before generation. Missing or failed counts fail closed. Actual reported usage is required, checked against the limit and returned; an actual overrun is an error even after a successful preflight. A mismatch below the cap is recorded and exposed, not silently replaced. Helper calls are separately classified and exempt from the reply limit. The layer does no truncation.
+
+`telemetry.sqlite3` contains model, purpose, token counts, elapsed monotonic time, success, estimated cost, retry count and usage source. It records no prompt, output or credentials. Generation cost uses configured per-million-token input, cached input and output prices and actual usage; missing price or cached/other usage yields unknown. Token-count requests are separate operations with provider preflight counts, not actual generation usage; their own overhead and price are not reported by this integration and are unknown. Retry attempts that fail without provider usage also have unknown cost. The SDK's automatic retries are disabled; application retries are bounded with exponential backoff for rate limits, network errors and server errors. A timed-out generation may have been processed remotely, so retry cost can be unknown.
+
+The optional live test is opt-in and has not been executed. Model support for token counting, strict JSON schema and provider accounting still needs validation with an actual account. No `Assistant.chat()` integration exists yet.

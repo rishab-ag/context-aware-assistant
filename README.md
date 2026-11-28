@@ -1,13 +1,21 @@
 # Pilot memory foundation
 
-Pilot is an account manager assistant intended to recall account-specific history across sessions while grounding answers in evidence. SQLite persistence and session lifecycle are implemented. `chat()` raises `NotImplementedError`; model integration, memory extraction, retrieval, and evaluation are not implemented.
+Pilot is an account manager assistant intended to recall account-specific history across sessions while grounding answers in evidence. SQLite persistence, session lifecycle and a standalone OpenAI Responses client are implemented. `chat()` raises `NotImplementedError`; memory extraction, retrieval, context construction and evaluation are not implemented.
 
 ## Setup
 
-Python 3.11 or later is required. Install runtime requirements with `pip install -r requirements.txt`. The current implementation has no runtime dependencies. To run tests, install pytest separately (`python -m pip install pytest`), then run `python -m pytest`.
+Python 3.11 or later is required. Install runtime requirements with `pip install -r requirements.txt`. To run tests, install pytest separately (`python -m pip install pytest`), then run `python -m pytest`.
 
-The future harness supplies `config` with `model` (provider model name) and `api_key_env` (the name of the environment variable containing the API key). Neither is read during import. No provider or additional configuration is selected yet; never commit credentials.
+The future harness supplies `config` with `model` (provider model name) and `api_key_env` (the name of the environment variable containing the API key). Neither is read during import. The standalone client uses OpenAI; `Assistant.chat()` is not yet connected to it. Never commit credentials.
 
-The supplied sample scenario files and the midday update were not provided with the assignment text used here. Running scenarios, evaluation, and reporting API spend are later-phase deliverables; no API calls are implemented in this foundation. See [architecture](docs/architecture.md) and [decisions](DECISIONS.md).
+The supplied sample scenario files and the midday update were not provided with the assignment text used here. Running scenarios, evaluation, and reporting API spend are later-phase deliverables; the standalone client can make API calls but has not been exercised live. See [architecture](docs/architecture.md) and [decisions](DECISIONS.md).
 
 For a standard-library persistence test run, use `python -m unittest discover -s tests -p test_store.py -v`. Runtime state is stored in `pilot.sqlite3` under the `data_dir` passed to `Assistant`. Naive input timestamps are treated as UTC; aware timestamps are normalized to UTC.
+
+## OpenAI client configuration
+
+Install dependencies with `python -m pip install -r requirements.txt`. Construct `pilot.llm.client.LLMConfig(model=..., api_key_env=...)`; the latter names an environment variable containing the API key. Optional fields are `max_output_tokens` (1024), `timeout_seconds` (30), `max_retries` (2, at most 5), `backoff_seconds` (0.5), and `pricing` (absent by default). `Pricing(input, cached_input, output)` takes configured rates per million tokens in the same currency. No prices are supplied by the application. `ResponsesClient(data_dir, config)` exposes `generate_text()` for user-facing replies and `generate_structured(..., schema=..., purpose=...)` for helper calls. `schema` is a Pydantic model; allowed helper purposes are `extraction`, `query_analysis` and `evaluation`. Dependency injection permits offline tests.
+
+Reply calls use the provider's input-token count endpoint and refuse counts over 8,000; actual provider usage is checked after generation too. The client never truncates content or uses provider conversation history. SDK retries are disabled; the wrapper retries transient rate limits, connection errors and server errors only. Telemetry is written to `telemetry.sqlite3` under `data_dir`, with no prompts or credentials. The count endpoint returns a preflight count, not billable usage: its cost is recorded as unknown, not zero. Provider usage, cached tokens and configured pricing yield estimated generation cost only when all required values are available; unknown values remain unknown. The SDK's strict-schema helper is private, so its version is pinned and changes require review.
+
+The optional paid live test requires explicit opt-in: `PILOT_LIVE_TEST=1 PILOT_LIVE_MODEL=<your-model> .venv/bin/python -m pytest tests/test_llm.py -k live`. Choose a model that supports Responses input counting and structured outputs. It has not been run. Avoid placing keys in shell history; set `OPENAI_API_KEY` securely in your environment instead.

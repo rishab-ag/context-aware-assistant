@@ -1,0 +1,41 @@
+"""Privacy-conscious persistent operation metrics; no prompts or credentials."""
+from dataclasses import dataclass
+from pathlib import Path
+import sqlite3
+
+
+@dataclass(frozen=True)
+class Operation:
+    model: str
+    purpose: str
+    input_tokens: int | None
+    output_tokens: int | None
+    cached_input_tokens: int | None
+    duration_seconds: float
+    success: bool
+    estimated_cost: str | None
+    retries: int
+    usage_source: str | None
+
+
+class Telemetry:
+    def __init__(self, data_dir: str) -> None:
+        path = Path(data_dir)
+        path.mkdir(parents=True, exist_ok=True)
+        self.path = path / "telemetry.sqlite3"
+        with sqlite3.connect(self.path, timeout=5) as conn:
+            conn.execute("""CREATE TABLE IF NOT EXISTS operations (
+                id INTEGER PRIMARY KEY, model TEXT NOT NULL, purpose TEXT NOT NULL,
+                input_tokens INTEGER, output_tokens INTEGER, cached_input_tokens INTEGER,
+                duration_seconds REAL NOT NULL, success INTEGER NOT NULL,
+                estimated_cost TEXT, retries INTEGER NOT NULL, usage_source TEXT
+            )""")
+
+    def record(self, operation: Operation) -> None:
+        with sqlite3.connect(self.path, timeout=5) as conn:
+            conn.execute("INSERT INTO operations (model, purpose, input_tokens, output_tokens, cached_input_tokens, duration_seconds, success, estimated_cost, retries, usage_source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (operation.model, operation.purpose, operation.input_tokens, operation.output_tokens, operation.cached_input_tokens, operation.duration_seconds, operation.success, operation.estimated_cost, operation.retries, operation.usage_source))
+
+    def operations(self) -> list[Operation]:
+        with sqlite3.connect(self.path, timeout=5) as conn:
+            rows = conn.execute("SELECT model, purpose, input_tokens, output_tokens, cached_input_tokens, duration_seconds, success, estimated_cost, retries, usage_source FROM operations ORDER BY id").fetchall()
+        return [Operation(*row[:6], bool(row[6]), *row[7:]) for row in rows]
