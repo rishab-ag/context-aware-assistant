@@ -7,13 +7,13 @@ Audit date: 2026-11-29. No paid calls were made. This is a source and mocked-tes
 | Requirement | Status | Evidence and qualification |
 | --- | --- | --- |
 | Exact `Assistant` / `Reply` interface | PASS | `pilot/assistant.py:19` and `tests/test_smoke.py`; baseline exposes the same interface. |
-| Python 3.11+ | PARTIAL | Python 3.12.16 and Docker Python 3.12 passed. Python 3.11 was not run. |
-| Native installation from `requirements.txt` | NOT VERIFIED | Existing repository environment passed `.venv/bin/python -m pip check`; a clean offline install was not performed. |
+| Python 3.11+ | PARTIAL | Python 3.12.16 and Docker Python 3.12 passed. Python 3.11 was unavailable and not run. |
+| Native installation from `requirements.txt` | NOT VERIFIED | A clean isolated Python 3.12 environment installed `requirements.txt` and passed imports and `pip check`; sandbox DNS required an approved network-enabled retry. |
 | 8,000-token reply limit | PARTIAL | `pilot/llm/client.py:175` counts complete input and rejects preflight overruns; actual reported overruns fail after generation. Provider-count accuracy and model compatibility have not been verified for this complete workflow. |
 | Persistence and abandoned sessions | PASS | `pilot/assistant.py:63`, `pilot/memory/store.py`, and integration tests commit before provider requests and reopen state. |
 | Cross-user isolation | PARTIAL | Scoped SQL, composite foreign keys and `pilot/memory/ownership.py` checks pass deterministic tests. Concurrent, hostile production operation has not been independently tested. |
 | Multi-account sessions and identity | PARTIAL | `pilot/assistant.py:92`, `pilot/memory/entity_resolver.py` and retrieval tests support explicit accounts; ambiguity, same-name contacts and pronouns can reduce recall or require clarification. |
-| Supplied business timestamps | PARTIAL | UTC normalization and temporal filters are used, but out-of-order effective corrections can expose multiple apparently active facts (`tests/test_memory_manager.py:243`). |
+| Supplied business timestamps | PARTIAL | UTC normalization and query-time temporal projection cover out-of-order corrections in deterministic tests; cue and cardinality interpretation remain heuristic. |
 | Faithful baseline | PARTIAL | `baseline/assistant.py:42` uses a scoped newest-first window with matching model configuration. Binary search assumes monotonic counts and complete messages; a count failure on a large full history stops rather than finding a smaller window. |
 | Reproducible comparative evaluation and costs | FAIL | `evaluation/runner.py` and `evaluation/report.py` generate reports, but required live baseline/system runs, judge outcomes, authoritative total spend, and official samples are missing. Failed retries and counting costs can remain unknown. |
 | Midday update and scenario | FAIL | The actual product update was not supplied and cannot be implemented or evaluated honestly. |
@@ -26,9 +26,9 @@ Audit date: 2026-11-29. No paid calls were made. This is a source and mocked-tes
 
 `evaluation.runner.run(..., mode='live', guard=None)` previously invoked real assistants without the CLI's approval or spending guard; direct `mode='mock'` could also construct real assistants unless the caller patched clients. The runner now rejects unapproved/unguarded live replay and installs mock clients internally in mock mode. Regression tests are in `tests/test_audit_regressions.py`. This protects the evaluation runner, not arbitrary direct use of the OpenAI SDK or another process.
 
-### High — unresolved: conflicting future-effective corrections
+### High — resolved: conflicting future-effective corrections
 
-`pilot/memory/manager.py:169` supersedes the presently active row without reconstructing a full effective-time chain. Recording a correction effective on day 4, then one effective on day 2, can expose two active confirmed values on day 3. `tests/test_memory_manager.py:243` is a **strict expected failure** reproducing this. A safe fix requires preserving recorded-time and effective-time history, including backdated/out-of-order changes and existing databases. A local overwrite would destroy point-in-time evidence or mask conflicts. Block submission and live evaluation pending a tested migration or a conservative, durable fail-closed policy.
+The prior implementation mutated one `valid_to` and lifecycle on whichever row was active at write time, so out-of-order effective dates produced overlapping current values. `pilot/memory/manager.py` now projects source-backed revisions by effective and knowledge time; retrieval uses that projection. The former strict expected failure now passes. `tests/test_temporal_consistency.py` covers out-of-order and backdated corrections, equal timestamps, cancellation, disputes, temporary and multi-valued facts, restart and retrieval. A migration preserves existing records and defaults legacy cardinality to single. Correction cues and cardinality classification remain heuristic; explicit cancellation requires literal wording and an exact future timestamp.
 
 ### High — unresolved: project-wide spend is unknown
 
@@ -52,7 +52,7 @@ The context-pressure scenario is a synthetic support handover and its provider t
 
 ### Low — dependency and operational limitations
 
-The OpenAI SDK uses a private strict-schema helper and is version-pinned; future SDK updates require review. There is no migration system, production secrets manager, retention policy, or concurrency load test. `.env` and database paths are ignored by Git and Docker; the name scan found only the intentionally tracked `.env.example`, without inspecting or printing secrets. The Docker image runs non-root. No clean dependency installation, model compatibility or real-world scale test was performed.
+The OpenAI SDK uses a private strict-schema helper and is version-pinned; future SDK updates require review. There is no migration system, production secrets manager, retention policy, or concurrency load test. `.env` and database paths are ignored by Git and Docker; the name scan found only the intentionally tracked `.env.example`, without inspecting or printing secrets. The Docker image runs non-root. A clean isolated Python 3.12 requirements installation and import check passed; model compatibility and real-world scale remain unverified.
 
 ## Retrieval benchmark and profile
 
@@ -71,7 +71,7 @@ Same `benchmarks/retrieval.py` command, local machine and synthetic dataset, 30 
 
 The normal proposed turn has one extraction call, one generation call and three token counts. The builder's final counted request and the generation call are separated by mutable Python structures and independent client validation. Reusing the count safely would require an immutable, provider-bound request plus explicit invalidation and matching in the budget guard. The audit leaves the duplicate count in place: latency and unknown counting cost are preferable to weakening the gate without that design. Extraction uses bounded source and history sizes; pending retries are capped at two per message and one prior message per turn; judge results are cached by exact blinded input.
 
-## Validation and readiness
+## Initial audit validation (superseded by temporal fix below)
 
 - Native: `/Users/onb/Documents/context-aware-assistant/.venv/bin/python -m pytest -q -m 'not live' -p no:cacheprovider` — 136 passed, 2 deselected, 1 strict xfailed.
 - Docker: `docker compose run --rm -e PILOT_LIVE_TEST=0 -e PILOT_LIVE_EXTRACTION=0 app python -m pytest -q -m 'not live' -p no:cacheprovider` — 136 passed, 2 deselected, 1 strict xfailed.
@@ -79,4 +79,11 @@ The normal proposed turn has one extraction call, one generation call and three 
 - Profiling: `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. <repository-venv>/bin/python -m cProfile -o /private/tmp/pilot-audit.prof benchmarks/retrieval.py`.
 - Existing environment: `.venv/bin/python --version` reported Python 3.12.16; `.venv/bin/python -m pip check` reported no broken requirements.
 
-**Not ready for submission or paid evaluation.** Resolve the demonstrated temporal inconsistency, reconcile available budget and pricing, obtain the actual samples and midday update, then explicitly authorize and perform the required evaluation. No live evaluation was run in this audit.
+**Not ready for submission or paid evaluation.** The demonstrated temporal inconsistency is addressed; reconcile available budget and pricing, obtain the actual samples and midday update, then explicitly authorize and perform the required evaluation. No live evaluation was run in this audit.
+
+## Temporal fix validation (2026-11-29)
+
+- Native and Docker deterministic suites: 150 passed, 2 live tests deselected, no expected failures.
+- Clean Python 3.12.16 environment: `python -m venv /private/tmp/pilot-temporal-clean`, `.../bin/python -m pip install -r requirements.txt`, `.../bin/python -m pip check` and module imports succeeded. No API calls were made. Python 3.11 was not found on checked paths.
+- Same benchmark script and dataset: 347.849 ms median, 447.908 ms p95, 3,567,616 bytes. The previous audit's post-optimization run was 292.238 ms median, 302.209 ms p95, 3,559,424 bytes. Single-run median rose about 19.0% and p95 about 48.2%; host load and query-time revision reconstruction affect comparison. The output count remained 30, which does not establish recall quality.
+- Legacy lifecycle columns are retained as compatibility hints; projection reconstructs state from retained source-backed revisions. Source-less legacy rows cannot be projected as evidence. An actual model's ability to extract correction, cancellation and cardinality fields has not been live-tested.

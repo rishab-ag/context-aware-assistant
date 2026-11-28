@@ -239,7 +239,6 @@ def test_multiple_future_corrections_do_not_replace_current_value(env):
     assert {x['value'] for x in after} == {'pending'}
 
 
-@pytest.mark.xfail(strict=True, reason='Overlapping scheduled corrections need bitemporal reconstruction')
 def test_corrections_with_out_of_order_effective_dates_are_not_certain(env):
     s, m = env; a = bootstrap(env)
     later = T + timedelta(days=4)

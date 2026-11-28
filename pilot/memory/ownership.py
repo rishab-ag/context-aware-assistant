@@ -24,9 +24,15 @@ def verify_context(store: MemoryStore, user_id: str, accounts: tuple[Account, ..
                 raise ValueError("Evidence stakeholder is outside resolved scope")
             structured = evidence.retrieval_method in ("structured", "fts_memory")
             if structured:
-                memory = conn.execute("SELECT subject, attribute, value, stakeholder_id FROM memories WHERE user_id=? AND account_id=? AND memory_id=?", (user_id, evidence.account_id, evidence.evidence_id)).fetchone()
-                if memory is None or evidence.text != f'{memory[0]}: {memory[1]} = {memory[2]}' or evidence.stakeholder_id != memory[3]:
+                memory = conn.execute("SELECT subject, attribute, value, stakeholder_id, cardinality FROM memories WHERE user_id=? AND account_id=? AND memory_id=?", (user_id, evidence.account_id, evidence.evidence_id)).fetchone()
+                if memory is None or evidence.text != f'{memory[0]}: {memory[1]} = {memory[2]}' or evidence.stakeholder_id != memory[3] or evidence.cardinality != memory[4]:
                     raise ValueError("Evidence memory is not owned or does not match")
+            if evidence.cancellation_source is not None:
+                cancellation = evidence.cancellation_source
+                from pilot.memory.store import _timestamp
+                link = conn.execute("SELECT c.quote,m.content FROM memory_cancellations c JOIN messages m ON m.user_id=c.user_id AND m.message_id=c.message_id WHERE c.user_id=? AND c.account_id=? AND c.memory_id=? AND c.message_id=? AND c.recorded_at=? AND m.role='user'", (user_id, evidence.account_id, evidence.evidence_id, cancellation.message_id, _timestamp(cancellation.timestamp))).fetchone()
+                if not structured or link is None or link[0] != cancellation.quote or not cancellation.quote or cancellation.quote not in link[1]:
+                    raise ValueError("Cancellation source is not owned or does not match")
             if not evidence.sources:
                 raise ValueError("Evidence has no source")
             for source in evidence.sources:

@@ -32,6 +32,8 @@ class ProposedMemory(StrictModel):
     value: str
     source_quote: str
     effective_at: datetime | None
+    cancel_effective_at: datetime | None = None
+    cardinality: Literal["single", "multi"] = "single"
     event_status: Literal["occurred", "planned", "unknown"] | None
     assertion_status: Literal["confirmed", "tentative", "disputed"]
     scope: Literal["durable", "temporary"]
@@ -75,6 +77,8 @@ class MemoryCandidate(StrictModel):
     source_quote: str
     recorded_at: datetime
     effective_at: datetime | None
+    cancel_effective_at: datetime | None = None
+    cardinality: Literal["single", "multi"] = "single"
     event_status: Literal["occurred", "planned", "unknown"] | None
     assertion_status: Literal["confirmed", "tentative", "disputed"]
     scope: Literal["durable", "temporary"]

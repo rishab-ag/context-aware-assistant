@@ -76,6 +76,8 @@ class Evidence(BaseModel):
     memory_type: str | None = None
     stakeholder_id: str | None = None
     event_status: str | None = None
+    cardinality: str | None = None
+    cancellation_source: Source | None = None
 
 
 class RetrievalResult(BaseModel):
@@ -211,11 +213,8 @@ class MemoryRetriever:
         records = []  # (evidence, locally scoped ranking text)
         wants_preferences = any(word in req.intent.casefold() for word in ("draft", "proposal", "communication", "email"))
         for account in selected:
-            rows = conn.execute("SELECT * FROM memories WHERE user_id=? AND account_id=? AND recorded_at<=? AND (valid_from IS NULL OR valid_from<=?) ORDER BY recorded_at,memory_id", (req.user_id, account.account_id, instant, instant)).fetchall()
-            memories = [dict(row) for row in rows]
+            memories = self.manager.project(conn, req.user_id, account.account_id, req.as_of, historical=req.historical)
             for m in memories:
-                if not req.historical and m["lifecycle"] == "superseded" and m["changed_recorded_at"] and m["changed_recorded_at"] <= instant and m["valid_to"] and m["valid_to"] <= instant:
-                    continue
                 if any(a.account_id != account.account_id for a in mentioned(" ".join((m["subject"], m["attribute"], m["value"])), accounts)):
                     continue
                 sid = m["stakeholder_id"]
@@ -246,14 +245,10 @@ class MemoryRetriever:
                 changed = m["changed_recorded_at"]
                 lifecycle = m["lifecycle"]
                 valid_to = m["valid_to"]
-                if changed and changed > instant:
-                    lifecycle, valid_to = "active", None
-                elif lifecycle == "superseded" and valid_to and valid_to > instant:
-                    lifecycle = "active"
                 pref = wants_preferences and m["scope"] == "durable" and m["memory_type"] in ("account_preference", "stakeholder_preference")
                 quality = "disputed" if lifecycle == "disputed" or m["assertion_status"] == "disputed" else "model_confirmed_unverified" if m["assertion_status"] == "confirmed" else m["assertion_status"]
                 text = f'{m["subject"]}: {m["attribute"]} = {m["value"]}'
-                e = Evidence(evidence_id=m["memory_id"],account_id=account.account_id,text=text,sources=tuple(sources),timestamp=datetime.fromisoformat(m["recorded_at"]),valid_from=datetime.fromisoformat(m["valid_from"]) if m["valid_from"] else None,valid_to=datetime.fromisoformat(valid_to) if valid_to else None,assertion_status=m["assertion_status"],lifecycle=lifecycle,scope=m["scope"],applicability=applicability,retrieval_method="fts_memory" if m["memory_type"] == "event" else "structured",ranking=Ranking(lexical_match=relevant,preference_for_intent=pref,stakeholder_match=stakeholder_match,evidence_quality=quality,bm25=None),memory_type=m["memory_type"],stakeholder_id=m["stakeholder_id"],event_status=m["event_status"])
+                e = Evidence(evidence_id=m["memory_id"],account_id=account.account_id,text=text,sources=tuple(sources),timestamp=datetime.fromisoformat(m["recorded_at"]),valid_from=datetime.fromisoformat(m["valid_from"]) if m["valid_from"] else None,valid_to=datetime.fromisoformat(valid_to) if valid_to else None,assertion_status=m["assertion_status"],lifecycle=lifecycle,scope=m["scope"],applicability=applicability,retrieval_method="fts_memory" if m["memory_type"] == "event" else "structured",ranking=Ranking(lexical_match=relevant,preference_for_intent=pref,stakeholder_match=stakeholder_match,evidence_quality=quality,bm25=None),memory_type=m["memory_type"],stakeholder_id=m["stakeholder_id"],event_status=m["event_status"],cardinality=m["cardinality"],cancellation_source=Source(message_id=m["cancellation_source"]["message_id"],quote=m["cancellation_source"]["quote"],timestamp=datetime.fromisoformat(m["cancellation_source"]["recorded_at"])) if m.get("cancellation_source") else None)
                 records.append((e, " ".join((m["subject"],m["attribute"],m["value"],*(source.quote for source in sources)))))
         for row in message_rows:
             for aid, passage in _passages(row["content"], accounts, allowed, mentioned):

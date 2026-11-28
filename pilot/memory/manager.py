@@ -34,6 +34,9 @@ class MemoryManager:
         with store._connection() as conn:
             for sql in SCHEMA:
                 conn.execute(sql)
+            columns = {row["name"] for row in conn.execute("PRAGMA table_info(memories)")}
+            if "cardinality" not in columns:
+                conn.execute("ALTER TABLE memories ADD COLUMN cardinality TEXT NOT NULL DEFAULT 'single' CHECK(cardinality IN ('single','multi'))")
 
     def identities(self, user_id: str) -> tuple[Account, ...]:
         with self.store._connection() as conn:
@@ -159,12 +162,30 @@ class MemoryManager:
             person_id = person[0] if person else None
         if c.memory_type == "stakeholder_preference" and person_id is None:
             return Decision("IGNORE", "Stakeholder preference requires a known stakeholder in this account", None)
-        rows = conn.execute("SELECT * FROM memories WHERE user_id = ? AND account_id = ? AND subject_key = ? AND attribute_key = ? AND memory_type = ? AND scope = ? AND lifecycle IN ('active', 'disputed') ORDER BY recorded_at, memory_id", (user_id, account_id, _key(c.subject), _key(c.attribute), c.memory_type, c.scope)).fetchall()
+        if c.cancel_effective_at is not None:
+            stamp = c.cancel_effective_at.isoformat()
+            utc_z = stamp[:-6] + "Z" if stamp.endswith("+00:00") else stamp
+            target = _timestamp(c.cancel_effective_at)
+            if (c.cancel_effective_at.utcoffset() is None or (stamp not in quote and utc_z not in quote)
+                    or not re.search(r"\b(?:cancel|cancels|cancelled|canceled|cancelling|canceling)\b", quote, re.IGNORECASE)
+                    or target <= source["timestamp"] or c.effective_at is not None or c.scope != "durable" or c.assertion_status != "confirmed" or c.cardinality != "single"):
+                return Decision("IGNORE", "Cancellation requires an explicit future timestamp and cancellation wording", None)
+            candidates = conn.execute("SELECT m.memory_id,s.quote FROM memories m JOIN memory_sources s ON s.user_id=m.user_id AND s.memory_id=m.memory_id JOIN messages src ON src.user_id=s.user_id AND src.message_id=s.message_id WHERE m.user_id=? AND m.account_id=? AND m.subject_key=? AND m.attribute_key=? AND m.memory_type=? AND m.scope='durable' AND m.cardinality='single' AND m.effective_at=? AND m.recorded_at<=? AND src.timestamp<=? AND m.value=? ORDER BY src.timestamp,s.message_id", (user_id, account_id, _key(c.subject), _key(c.attribute), c.memory_type, target, source["timestamp"], source["timestamp"], c.value)).fetchall()
+            first_quotes = {}
+            for row in candidates:
+                first_quotes.setdefault(row["memory_id"], row["quote"])
+            candidates = [memory_id for memory_id, first_quote in first_quotes.items() if _correction(first_quote)]
+            if not candidates:
+                return Decision("IGNORE", "No owned scheduled revision matches the cancellation", None)
+            for candidate in candidates:
+                conn.execute("INSERT OR IGNORE INTO memory_cancellations(user_id,account_id,memory_id,message_id,recorded_at,quote) VALUES(?,?,?,?,?,?)", (user_id, account_id, candidate, source["message_id"], source["timestamp"], quote))
+            return Decision("CANCEL", "Explicit scheduled revision cancellation", None)
+        rows = conn.execute("SELECT * FROM memories WHERE user_id = ? AND account_id = ? AND subject_key = ? AND attribute_key = ? AND memory_type = ? AND scope = ? AND cardinality = ? AND lifecycle IN ('active', 'disputed') ORDER BY recorded_at, memory_id", (user_id, account_id, _key(c.subject), _key(c.attribute), c.memory_type, c.scope, c.cardinality)).fetchall()
         for row in rows:
-            if (source["timestamp"] >= row["recorded_at"] and _key(row["value"]) == _key(c.value) and row["assertion_status"] == c.assertion_status and row["event_status"] == c.event_status and row["effective_at"] == (_timestamp(c.effective_at) if c.effective_at else None)):
+            if (not _correction(quote) and source["timestamp"] >= row["recorded_at"] and _key(row["value"]) == _key(c.value) and row["assertion_status"] == c.assertion_status and row["event_status"] == c.event_status and row["effective_at"] == (_timestamp(c.effective_at) if c.effective_at else None)):
                 conn.execute("INSERT OR IGNORE INTO memory_sources(user_id, memory_id, message_id, quote) VALUES (?, ?, ?, ?)", (user_id, row["memory_id"], source["message_id"], quote))
                 return Decision("DEDUPLICATE", "Equivalent memory; source retained", row["memory_id"])
-        event = c.memory_type in ("event", "commitment", "deadline")
+        event = c.memory_type in ("event", "commitment", "deadline") or c.cardinality == "multi"
         conflict = [r for r in rows if r["assertion_status"] == "confirmed" and r["scope"] == "durable"]
         supersede = bool(conflict and not event and c.assertion_status == "confirmed" and c.scope == "durable" and _correction(quote) and all(r["lifecycle"] == "active" and source["timestamp"] >= r["recorded_at"] for r in conflict))
         disputed = bool(conflict and not event and not supersede and c.assertion_status == "confirmed" and c.scope == "durable")
@@ -177,7 +198,7 @@ class MemoryManager:
                 conn.execute("UPDATE memories SET lifecycle = 'disputed', changed_recorded_at = COALESCE(changed_recorded_at, ?) WHERE user_id = ? AND memory_id = ?", (source["timestamp"], user_id, old["memory_id"]))
         memory_id = uuid4().hex
         lifecycle = "disputed" if disputed or c.assertion_status == "disputed" else "active"
-        conn.execute("""INSERT INTO memories(user_id, account_id, memory_id, stakeholder_id, subject, subject_key, memory_type, attribute, attribute_key, value, assertion_status, recorded_at, effective_at, valid_from, valid_to, lifecycle, changed_recorded_at, scope, event_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)""", (user_id, account_id, memory_id, person_id, c.subject, _key(c.subject), c.memory_type, c.attribute, _key(c.attribute), c.value, c.assertion_status, source["timestamp"], _timestamp(c.effective_at) if c.effective_at else None, _timestamp(c.effective_at) if c.effective_at else None, lifecycle, source["timestamp"] if lifecycle == "disputed" else None, c.scope, c.event_status))
+        conn.execute("""INSERT INTO memories(user_id, account_id, memory_id, stakeholder_id, subject, subject_key, memory_type, attribute, attribute_key, value, assertion_status, recorded_at, effective_at, valid_from, valid_to, lifecycle, changed_recorded_at, scope, event_status, cardinality) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)""", (user_id, account_id, memory_id, person_id, c.subject, _key(c.subject), c.memory_type, c.attribute, _key(c.attribute), c.value, c.assertion_status, source["timestamp"], _timestamp(c.effective_at) if c.effective_at else None, _timestamp(c.effective_at) if c.effective_at else None, lifecycle, source["timestamp"] if lifecycle == "disputed" else None, c.scope, c.event_status, c.cardinality))
         conn.execute("INSERT INTO memory_sources(user_id, memory_id, message_id, quote) VALUES (?, ?, ?, ?)", (user_id, memory_id, source["message_id"], quote))
         related = conn.execute("SELECT 1 FROM memories WHERE user_id = ? AND account_id = ? AND subject_key = ? AND memory_id != ? LIMIT 1", (user_id, account_id, _key(c.subject), memory_id)).fetchone()
         if supersede: return Decision("SUPERSEDE", "Explicit correction retains prior version", memory_id)
@@ -185,27 +206,89 @@ class MemoryManager:
         if related and not rows: return Decision("MERGE", "Additional independently retained information", memory_id)
         return Decision("INSERT", "New evidence-linked memory", memory_id)
 
-    def as_of(self, user_id: str, account_id: str, ts: datetime) -> tuple[dict, ...]:
-        """Facts known and valid at ts; lifecycle is interpreted as of ts."""
-        instant = _timestamp(ts)
+    def project(self, conn: sqlite3.Connection, user_id: str, account_id: str, ts: datetime, *, known_at: datetime | None = None, historical: bool = False) -> tuple[dict, ...]:
+        """Project source-backed revisions at effective time using knowledge available at known_at.
+
+        Persisted lifecycle columns are legacy write-time hints, not authoritative intervals.
+        """
+        effective = _timestamp(ts)
+        knowledge = _timestamp(known_at if known_at is not None else ts)
+        rows = conn.execute("SELECT rowid AS sequence,* FROM memories WHERE user_id=? AND account_id=? AND recorded_at<=? ORDER BY recorded_at,rowid", (user_id, account_id, knowledge)).fetchall()
+        sources = {}
+        for row in conn.execute("SELECT s.memory_id,s.message_id,s.quote,m.timestamp FROM memory_sources s JOIN memories x ON x.user_id=s.user_id AND x.memory_id=s.memory_id JOIN messages m ON m.user_id=s.user_id AND m.message_id=s.message_id WHERE x.user_id=? AND x.account_id=? AND m.timestamp<=? ORDER BY m.timestamp,s.message_id,s.quote", (user_id, account_id, knowledge)):
+            sources.setdefault(row["memory_id"], []).append(dict(row))
+        cancelled = {}
+        for row in conn.execute("SELECT memory_id,message_id,recorded_at,quote FROM memory_cancellations WHERE user_id=? AND account_id=? AND recorded_at<=? ORDER BY recorded_at,message_id", (user_id, account_id, knowledge)):
+            cancelled.setdefault(row["memory_id"], dict(row))
+        groups = {}
+        independent = []
+        for raw in rows:
+            item = dict(raw)
+            evidence = sources.get(item["memory_id"], [])
+            if not evidence:
+                continue
+            item["sources"] = [{"message_id": s["message_id"], "quote": s["quote"]} for s in evidence]
+            item["_first_id"] = evidence[0]["message_id"]
+            item["_effective"] = item["effective_at"] or item["recorded_at"]
+            item["_correction"] = _correction(evidence[0]["quote"])
+            item["lifecycle"] = "disputed" if item["assertion_status"] == "disputed" else "active"
+            item["valid_to"] = None
+            item["changed_recorded_at"] = None
+            if item["_effective"] > effective:
+                continue
+            if item["memory_id"] in cancelled:
+                if historical:
+                    item["lifecycle"] = "cancelled"
+                    cancellation = cancelled[item["memory_id"]]
+                    item["changed_recorded_at"] = cancellation["recorded_at"]
+                    item["cancellation_source"] = cancellation
+                    independent.append(item)
+                continue
+            if item["cardinality"] == "multi" or item["scope"] != "durable" or item["assertion_status"] != "confirmed" or item["memory_type"] in ("event", "commitment", "deadline"):
+                independent.append(item)
+            else:
+                slot = (item["subject_key"], item["attribute_key"], item["memory_type"], item["stakeholder_id"])
+                groups.setdefault(slot, []).append(item)
+        output = independent
+        for revisions in groups.values():
+            corrections = [x for x in revisions if x["_correction"]]
+            winner = max(corrections, key=lambda x: (x["_effective"], x["recorded_at"], x["_first_id"], x["sequence"])) if corrections else None
+            current = []
+            for item in revisions:
+                superseded = False
+                if winner is not None and item is not winner:
+                    order = (item["recorded_at"], item["_first_id"], item["sequence"])
+                    winner_order = (winner["recorded_at"], winner["_first_id"], winner["sequence"])
+                    superseded = item["_correction"] or order <= winner_order
+                if superseded:
+                    item["lifecycle"] = "superseded"
+                    # The next correction, rather than the latest correction, ends this version.
+                    item_order = (item["_effective"], item["recorded_at"], item["_first_id"], item["sequence"])
+                    following = [x for x in corrections if x is not item and
+                        (x["_effective"], x["recorded_at"], x["_first_id"], x["sequence"]) > item_order]
+                    successor = min(following, key=lambda x: (x["_effective"], x["recorded_at"], x["_first_id"], x["sequence"])) if following else None
+                    # A backdated correction can invalidate an assertion whose unknown start
+                    # was conservatively anchored at its record time; no end is invented.
+                    item["valid_to"] = successor["_effective"] if successor else None
+                    item["changed_recorded_at"] = (successor or winner)["recorded_at"]
+                    if historical:
+                        output.append(item)
+                else:
+                    current.append(item)
+            if len({_key(x["value"]) for x in current}) > 1:
+                for item in current:
+                    item["lifecycle"] = "disputed"
+            output.extend(current)
+        output.sort(key=lambda x: (x["recorded_at"], x["_first_id"], x["sequence"]))
+        for item in output:
+            for key in ("_first_id", "_effective", "_correction", "sequence"):
+                item.pop(key, None)
+        return tuple(output)
+
+    def as_of(self, user_id: str, account_id: str, ts: datetime, *, known_at: datetime | None = None) -> tuple[dict, ...]:
+        """Read values effective at ts, considering only knowledge available at known_at (default ts)."""
         with self.store._connection() as conn:
-            rows = conn.execute("SELECT * FROM memories WHERE user_id = ? AND account_id = ? AND recorded_at <= ? AND (valid_from IS NULL OR valid_from <= ?) ORDER BY recorded_at, memory_id", (user_id, account_id, instant, instant)).fetchall()
-            result = []
-            for row in rows:
-                item = dict(row)
-                changed = item["changed_recorded_at"]
-                if changed is not None and changed > instant:
-                    item["valid_to"] = None
-                    item["changed_recorded_at"] = None
-                if item["lifecycle"] == "superseded":
-                    if changed is not None and changed <= instant and item["valid_to"] <= instant:
-                        continue
-                    item["lifecycle"] = "active"
-                elif item["lifecycle"] == "disputed" and changed and changed > instant:
-                    item["lifecycle"] = "active"
-                item["sources"] = [dict(r) for r in conn.execute("SELECT s.message_id, s.quote FROM memory_sources s JOIN messages m ON m.user_id = s.user_id AND m.message_id = s.message_id WHERE s.user_id = ? AND s.memory_id = ? AND m.timestamp <= ? ORDER BY s.message_id", (user_id, item["memory_id"], instant))]
-                result.append(item)
-            return tuple(result)
+            return self.project(conn, user_id, account_id, ts, known_at=known_at)
 
 
 SCHEMA = (
@@ -216,6 +299,7 @@ SCHEMA = (
     """CREATE TABLE IF NOT EXISTS memory_sources (user_id TEXT NOT NULL, memory_id TEXT NOT NULL, message_id INTEGER NOT NULL, quote TEXT NOT NULL, PRIMARY KEY(user_id, memory_id, message_id, quote), FOREIGN KEY(user_id, memory_id) REFERENCES memories(user_id, memory_id), FOREIGN KEY(user_id, message_id) REFERENCES messages(user_id, message_id))""",
     """CREATE TABLE IF NOT EXISTS memory_processing (user_id TEXT NOT NULL, message_id INTEGER NOT NULL, PRIMARY KEY(user_id, message_id), FOREIGN KEY(user_id, message_id) REFERENCES messages(user_id, message_id))""",
     """CREATE TABLE IF NOT EXISTS memory_decisions (user_id TEXT NOT NULL, message_id INTEGER NOT NULL, ordinal INTEGER NOT NULL, action TEXT NOT NULL, reason TEXT NOT NULL, memory_id TEXT, PRIMARY KEY(user_id, message_id, ordinal), FOREIGN KEY(user_id, message_id) REFERENCES memory_processing(user_id, message_id), FOREIGN KEY(user_id, memory_id) REFERENCES memories(user_id, memory_id))""",
+    """CREATE TABLE IF NOT EXISTS memory_cancellations (user_id TEXT NOT NULL, account_id TEXT NOT NULL, memory_id TEXT NOT NULL, message_id INTEGER NOT NULL, recorded_at TEXT NOT NULL, quote TEXT NOT NULL, PRIMARY KEY(user_id,memory_id,message_id), FOREIGN KEY(user_id,memory_id) REFERENCES memories(user_id,memory_id), FOREIGN KEY(user_id,account_id) REFERENCES accounts(user_id,account_id), FOREIGN KEY(user_id,message_id) REFERENCES messages(user_id,message_id))""",
     "CREATE INDEX IF NOT EXISTS idx_memory_lookup ON memories(user_id, account_id, subject_key, attribute_key, memory_type, scope)",
     "CREATE INDEX IF NOT EXISTS idx_memory_time ON memories(user_id, account_id, recorded_at, valid_from)",
 )
