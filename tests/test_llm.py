@@ -129,7 +129,9 @@ def test_live_requires_explicit_opt_in(tmp_path):
     import os
     if os.environ.get("PILOT_LIVE_TEST") != "1":
         pytest.skip("Set PILOT_LIVE_TEST=1, PILOT_LIVE_MODEL and OPENAI_API_KEY for a paid API test")
-    model = os.environ["PILOT_LIVE_MODEL"]
+    from dotenv import load_dotenv
+    load_dotenv(override=False)
+    model = os.environ.get("PILOT_MODEL") or os.environ["PILOT_LIVE_MODEL"]
     c = ResponsesClient(str(tmp_path), LLMConfig(model, "OPENAI_API_KEY"))
     result = c.generate_text("Reply briefly.", [{"role":"user", "content":"Say hello."}])
     assert result.text and result.preflight_input_tokens == result.input_tokens

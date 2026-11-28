@@ -2,9 +2,11 @@ services:
   app:
     build:
       context: .
+    env_file:
+      - path: .env
+        required: false
     environment:
-      - OPENAI_API_KEY
-      - PILOT_LIVE_MODEL
+      PILOT_DATA_DIR: ${PILOT_DATA_DIR:-/data}
     volumes:
       - pilot-data:/data
 

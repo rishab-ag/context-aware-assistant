@@ -153,9 +153,12 @@ def test_real_client_mocked_provider_tracks_helper(tmp_path):
 def test_live_extraction_opt_in(tmp_path):
     if os.environ.get("PILOT_LIVE_EXTRACTION") != "1":
         pytest.skip("Explicit PILOT_LIVE_EXTRACTION=1 and provider configuration required")
+    from dotenv import load_dotenv
+    load_dotenv(override=False)
     store = MemoryStore(str(tmp_path)); store.start_session("u", "s", T)
     mid = add(store, "Northwind's contact Robin prefers a short agenda for future meetings.")
-    client = ResponsesClient(str(tmp_path), LLMConfig(os.environ["PILOT_LIVE_MODEL"], "OPENAI_API_KEY"))
+    model = os.environ.get("PILOT_MODEL") or os.environ["PILOT_LIVE_MODEL"]
+    client = ResponsesClient(str(tmp_path), LLMConfig(model, "OPENAI_API_KEY"))
     result = MemoryExtractor(store, client).extract("u", mid)
     assert result.candidates and all(c.source_quote in store.get_message("u", mid).content for c in result.candidates)
 
