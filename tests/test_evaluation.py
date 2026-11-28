@@ -190,3 +190,27 @@ def test_scenario_plan_counts_calls():
     assert (plan['turns'], plan['probes']) == (1, 1)
     assert (plan['baseline_generation'], plan['proposed_generation'], plan['judge_max']) == (1, 1, 2)
     assert Decimal(plan['expected_usd']) < Decimal(plan['maximum_usd'])
+
+
+def test_live_replay_stops_before_retrying_a_failed_turn(tmp_path, monkeypatch):
+    from evaluation import runner
+
+    class FailingAssistant:
+        calls = 0
+        def __init__(self, data_dir, config):
+            pass
+        def start_session(self, user_id, session_id, ts):
+            pass
+        def chat(self, user_id, session_id, message, ts):
+            FailingAssistant.calls += 1
+            raise RuntimeError('simulated failure')
+
+    monkeypatch.setitem(runner.SYSTEMS, 'proposed', FailingAssistant)
+    guard = SpendingGuard(tmp_path / 'guard.json', '0.12', '0', 1024, 12000)
+    judge = NS(client=NS())
+    result = run([scenario(tmp_path)], ['proposed'], tmp_path / 'result', CONFIG,
+                 judge, mode='live', guard=guard, approved=True)
+    assert result['status'] == 'failed'
+    assert FailingAssistant.calls == 1
+    assert [event['type'] for event in result['systems']['proposed']['events']] == ['start', 'msg']
+    assert result['systems']['proposed']['probes'][0]['status'] == 'pending'

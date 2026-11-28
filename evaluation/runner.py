@@ -66,6 +66,7 @@ def run(scenarios, systems, output, config, judge, *, mode, guard=None, manifest
         _write(result_path, result)
     save()
     stopped = False
+    stop_reason = None
     try:
         with ExitStack() as stack:
             if mode == 'mock':
@@ -118,8 +119,12 @@ def run(scenarios, systems, output, config, judge, *, mode, guard=None, manifest
                             record.update(status='budget_stopped', error=type(exc).__name__)
                             if probe is not None: probe.update(status='budget_stopped', passed=None if 'answer' in probe and probe.get('deterministic_pass') else False)
                             stopped = True
+                            stop_reason = 'budget_stopped'
                         except Exception as exc:
                             record.update(status='failed', error=type(exc).__name__)
+                            if mode == 'live':
+                                stopped = True
+                                stop_reason = 'failed'
                             if probe is not None: probe.update(status='judging_failed' if 'answer' in probe else 'failed', passed=None if 'answer' in probe and probe.get('deterministic_pass') else False, budget_violation=isinstance(exc, TokenBudgetError))
                         stats['events'].append(record)
                         save()
@@ -142,6 +147,6 @@ def run(scenarios, systems, output, config, judge, *, mode, guard=None, manifest
             'known_cost': str(sum((Decimal(o['estimated_cost']) for o in judge_ops if o['estimated_cost'] is not None), Decimal(0))),
             'unknown_cost': sum(o['estimated_cost'] is None for o in judge_ops), 'unknown_retry_attempts': sum(o['retries'] for o in judge_ops),
             'token_count_attempts': sum(1 + o['retries'] for o in result['judge_operations'] if o['purpose'] == 'token_counting')}
-        result['status'] = 'budget_stopped' if stopped else 'complete'
+        result['status'] = stop_reason if stopped else 'complete'
         save()
     return result
