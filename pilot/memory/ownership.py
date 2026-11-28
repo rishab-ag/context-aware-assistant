@@ -16,8 +16,8 @@ def verify_context(store: MemoryStore, user_id: str, accounts: tuple[Account, ..
                 row = conn.execute("SELECT name FROM stakeholders WHERE user_id=? AND account_id=? AND stakeholder_id=?", (user_id, account.account_id, person.stakeholder_id)).fetchone()
                 if row is None or row[0] != person.name:
                     raise ValueError("Unowned or invalid stakeholder")
-        from pilot.memory.raw import explicit_names, passage_matches
-        raw_names = explicit_names(query)
+        from pilot.memory.raw import account_names, passage_matches
+        raw_names = account_names(query)
         if result.raw_name is not None and (len(raw_names) != 1 or raw_names[0].casefold() != result.raw_name.casefold()):
             raise ValueError("Raw account must be explicitly and unambiguously named")
         raw_variants = (result.raw_name,) if result.raw_name else ()

@@ -225,3 +225,15 @@ def test_mock_manifest_records_implementation_version_and_fingerprint(tmp_path):
     manifest = json.loads((output / 'manifest.json').read_text())
     assert manifest['implementation_version'] == IMPLEMENTATION_VERSION
     assert manifest['source_sha256'] == source_fingerprint()
+
+
+def test_purpose_limit_is_enforced_before_generation(tmp_path):
+    from types import SimpleNamespace as NS
+    from pilot.llm.client import LLMConfig, Pricing
+    guard = SpendingGuard(tmp_path/'purpose.json', '1', '0', 10, 20000, {'extraction': 1000})
+    config = LLMConfig('mock', 'KEY', pricing=Pricing('1','1','1'))
+    params = {'model': 'mock', 'input': [], 'max_output_tokens': 10}
+    guard.after(config, 'token_counting', params, NS(input_tokens=995))
+    with pytest.raises(BudgetError):
+        guard.before(config, 'extraction', params)
+    assert guard.reserved == 0

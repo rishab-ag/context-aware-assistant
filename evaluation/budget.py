@@ -26,13 +26,16 @@ def _key(params):
 
 class SpendingGuard:
     """Hold worst-case reservations even after failure or timeout; never refund."""
-    def __init__(self, path, maximum, count_request_max, input_margin, max_input_tokens):
+    def __init__(self, path, maximum, count_request_max, input_margin, max_input_tokens, purpose_limits=None):
         self.path = Path(path)
         self.maximum = amount(maximum)
         self.count_request_max = amount(count_request_max)
         if type(input_margin) is not int or input_margin < 1 or type(max_input_tokens) is not int or max_input_tokens < 1:
             raise BudgetError("Positive input margin and max input tokens required")
         self.margin, self.max_input = input_margin, max_input_tokens
+        self.purpose_limits = dict(purpose_limits or {})
+        if any(type(v) is not int or v < 1 or v > self.max_input for v in self.purpose_limits.values()):
+            raise BudgetError("Purpose input bounds must be positive and within the global limit")
         self.reserved = Decimal(0)
         self.counts = {}
         self.reservations = []
@@ -58,8 +61,8 @@ class SpendingGuard:
             if count is None or type(output) is not int or output < 1:
                 raise BudgetError("No matching provider count or output bound")
             max_tokens = count + self.margin
-            if max_tokens > self.max_input:
-                raise BudgetError("Request exceeds configured input bound")
+            if max_tokens > self.purpose_limits.get(purpose, self.max_input):
+                raise BudgetError("Request exceeds configured purpose input bound")
             cost = (max_tokens * max(config.pricing.input, config.pricing.cached_input) + output * config.pricing.output) / Decimal(1000000)
         if self.reserved + cost > self.maximum:
             raise BudgetError("Evaluation budget exhausted before provider request")

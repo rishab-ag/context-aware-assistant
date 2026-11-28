@@ -15,7 +15,7 @@ from pilot.llm.client import MAX_REPLY_INPUT_TOKENS
 from pilot.config import parse_config, environment_config
 from pilot.llm.client import ResponsesClient, InvalidResponseError
 from pilot.memory.extractor import ExtractionError
-from pilot.memory.raw import explicit_names, retrieve_raw
+from pilot.memory.raw import account_names, retrieve_raw
 from pilot.memory.entity_resolver import _contains, _mentioned
 from pilot.memory.extractor import MemoryExtractor
 from pilot.memory.manager import MemoryManager
@@ -161,7 +161,7 @@ class Assistant:
                 temporary_scope=analysis.temporary_scope if analysis and analysis.temporary_scope and _contains(message, analysis.temporary_scope) else None)
             result = self._retriever.retrieve(req)
             result = result.model_copy(update={"evidence": tuple(e for e in result.evidence if all(src.message_id != message_id for src in e.sources))})
-            names = explicit_names(message)
+            names = account_names(message)
             aliases = ()
             if len(names) == 1 and len(selected) == 1 and names[0].casefold() in {x.casefold() for x in (selected[0].name, *selected[0].aliases)}:
                 aliases = (selected[0].name, *selected[0].aliases)

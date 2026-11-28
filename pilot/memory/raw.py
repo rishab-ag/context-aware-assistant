@@ -24,10 +24,24 @@ def explicit_names(text):
     return names
 
 
+# A role followed by a proper name identifies a person, not another account.
+# Strip only when at least one other explicit name remains; otherwise abstain.
+_PERSON = re.compile(r"\b(?:contact|stakeholder|representative|manager|owner)\s+([A-Z][A-Za-z0-9'&-]*(?:\s+[A-Z][A-Za-z0-9'&-]*)*)")
+
+def account_names(text):
+    people = list(_PERSON.finditer(text))
+    masked = text
+    for match in reversed(people):
+        start, end = match.span(1)
+        masked = masked[:start] + (' ' * (end - start)) + masked[end:]
+    remaining = explicit_names(masked)
+    return remaining if people and remaining else explicit_names(text)
+
+
 def passage_matches(text, name):
-    names = explicit_names(text)
+    names = account_names(text)
     # Reject compound passages that may contain an additional unregistered entity.
-    if re.search(r"\b(?:and|versus|vs|with)\b|&", text, re.IGNORECASE):
+    if re.search(r"\b(?:and|versus|vs)\b|&", text, re.IGNORECASE):
         return False
     return len(names) == 1 and names[0].casefold() == name.casefold() and _contains(text, name)
 

@@ -399,3 +399,57 @@ def test_new_stakeholder_preference_from_explicit_contact_statement(env):
     assert len(identities)==1 and [x.name for x in identities[0].stakeholders]==['Ana']
     with sqlite3.connect(a._store.path) as db:
         assert db.execute('select count(*) from memories where memory_type=?',('stakeholder_preference',)).fetchone()[0]==1
+
+@pytest.mark.parametrize('query', ['What does Acme contact Ana prefer?', 'What does Acme stakeholder Ana prefer?'])
+def test_retrieval_mode_unknown_contact_and_unregistered_account(env, query):
+    make, p, _ = env; a = make(); a.start_session('u', 's', T)
+    p.add(); a.chat('u', 's', 'Acme contact Ana prefers a short briefing.', T)
+    p.add([], intent='question', topics=['briefing'])
+    a.chat('u', 's', query, T + timedelta(seconds=1))
+    assert any('short briefing' in e['content'] for e in generation_context(p)['evidence'])
+    assert a._last_full_history is None
+    assert a._memory.identities('u') == ()
+
+
+def test_retrieval_mode_same_contact_name_does_not_cross_accounts(env):
+    make, p, _ = env; a = make(); a.start_session('u', 's', T)
+    for text in ('Acme contact Ana prefers a short briefing.', 'Other contact Ana prefers a detailed report.'):
+        p.add(); a.chat('u', 's', text, T)
+    p.add([], intent='question', topics=['briefing'])
+    a.chat('u', 's', 'What does Acme contact Ana prefer?', T + timedelta(seconds=1))
+    evidence = json.dumps(generation_context(p)['evidence'])
+    assert 'short briefing' in evidence and 'detailed report' not in evidence
+    assert a._last_full_history is None
+
+
+def test_retrieval_mode_two_accounts_remain_ambiguous_for_raw(env):
+    make, p, _ = env; a = make(); a.start_session('u', 's', T)
+    p.add(); a.chat('u', 's', 'Acme contact Ana prefers a short briefing.', T)
+    p.add([], intent='question')
+    a.chat('u', 's', 'Does Acme or Other contact Ana prefer a briefing?', T + timedelta(seconds=1))
+    assert not generation_context(p)['evidence']
+    assert a._last_full_history is None
+
+
+def test_compact_pressure_original_evidence_in_retrieval_context(env):
+    from pathlib import Path
+    events = [json.loads(line) for line in Path('scenarios/compact_pressure/01_development.jsonl').read_text().splitlines()]
+    messages = [e['text'] for e in events if e['type'] == 'msg']
+    assert sum(map(len, messages)) > 39000
+    make, p, _ = env; a = make(); a.start_session('u', 's', T)
+    for index, text in enumerate(messages):
+        a._store.add_message('u', 's', 'user', text, T + timedelta(seconds=index), processing_status='processed')
+    probe = next(e for e in events if e['type'] == 'probe')
+    p.add([], intent='question', topics=['executive', 'briefing'])
+    a.chat('u', 's', probe['text'], T + timedelta(days=1))
+    evidence = json.dumps(generation_context(p)['evidence'])
+    assert 'Ardent contact Mira now prefers an executive briefing summary with two pages.' in evidence
+    assert a._last_full_history is None
+
+
+def test_retrieval_mode_with_another_named_account_remains_excluded(env):
+    make, p, _ = env; a = make(); a.start_session('u', 's', T)
+    p.add(); a.chat('u', 's', 'Acme contact Ana met with Other.', T)
+    p.add([], intent='question')
+    a.chat('u', 's', 'What did Acme contact Ana do?', T + timedelta(seconds=1))
+    assert not generation_context(p)['evidence']
