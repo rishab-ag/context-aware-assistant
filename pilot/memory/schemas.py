@@ -34,9 +34,9 @@ class ProposedMemory(StrictModel):
     effective_at: datetime | None
     cancel_effective_at: datetime | None = None
     cardinality: Literal["single", "multi"] = "single"
-    event_status: Literal["occurred", "planned", "unknown"] | None
-    assertion_status: Literal["confirmed", "tentative", "disputed"]
-    scope: Literal["durable", "temporary"]
+    event_status: Literal["occurred", "planned", "unknown"] | None = Field(description="Event occurrence state, independent of memory retention and factual validity; null for non-events.")
+    assertion_status: Literal["confirmed", "tentative", "disputed"] = Field(description="Certainty of the claim; never infer confirmation from a date.")
+    scope: Literal["durable", "temporary"] = Field(description="Applicability of a task instruction or preference, not retention of dated business events.")
 
     @field_validator("subject", "attribute", "value", "source_quote")
     @classmethod

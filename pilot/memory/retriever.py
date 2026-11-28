@@ -201,7 +201,7 @@ class MemoryRetriever:
             memory_matches.update(r[0] for r in conn.execute(f"SELECT DISTINCT mem.memory_id FROM message_fts f CROSS JOIN messages msg CROSS JOIN memory_sources src CROSS JOIN memories mem WHERE message_fts MATCH ? AND msg.rowid=f.rowid AND src.user_id=msg.user_id AND src.message_id=msg.message_id AND mem.user_id=src.user_id AND mem.memory_id=src.memory_id AND mem.user_id=? AND mem.account_id IN ({placeholders}) AND mem.recorded_at<=? AND msg.timestamp<=?", (search_match,req.user_id,*req.account_ids,instant,instant)))
             message_rows = conn.execute("SELECT m.* FROM message_fts f JOIN messages m ON m.rowid=f.rowid WHERE message_fts MATCH ? AND m.user_id=? AND m.role='user' AND m.timestamp<=? ORDER BY m.message_id", (search_match, req.user_id, instant)).fetchall()
         temporary_sources = {}
-        for row in conn.execute(f"SELECT s.message_id,s.quote,m.account_id FROM memory_sources s JOIN memories m ON m.user_id=s.user_id AND m.memory_id=s.memory_id JOIN messages msg ON msg.user_id=s.user_id AND msg.message_id=s.message_id WHERE m.user_id=? AND m.account_id IN ({placeholders}) AND m.scope='temporary' AND m.recorded_at<=? AND msg.timestamp<=?", (req.user_id,*req.account_ids,instant,instant)):
+        for row in conn.execute(f"SELECT s.message_id,s.quote,m.account_id FROM memory_sources s JOIN memories m ON m.user_id=s.user_id AND m.memory_id=s.memory_id JOIN messages msg ON msg.user_id=s.user_id AND msg.message_id=s.message_id WHERE m.user_id=? AND m.account_id IN ({placeholders}) AND m.scope='temporary' AND m.memory_type IN ('account_preference','stakeholder_preference') AND m.event_status IS NULL AND m.recorded_at<=? AND msg.timestamp<=?", (req.user_id,*req.account_ids,instant,instant)):
             temporary_sources.setdefault((row["account_id"],row["message_id"]), []).append(row["quote"])
 
         def temporary_allowed(account_id, message_id, passage):
@@ -236,10 +236,13 @@ class MemoryRetriever:
                         sources.append(Source(message_id=s["message_id"],quote=s["quote"],timestamp=datetime.fromisoformat(s["timestamp"])))
                 if not sources:
                     continue
-                if m["scope"] == "temporary":
+                event_record = m["memory_type"] in ("event", "commitment", "deadline")
+                if m["scope"] == "temporary" and not event_record:
                     if not req.temporary_scope or not any(_contains(s.quote, req.temporary_scope) for s in sources):
                         continue
                     applicability = "temporary_scope_match_expiry_unknown"
+                elif event_record:
+                    applicability = "event_record_occurrence_and_current_validity_unverified"
                 else:
                     applicability = "durable"
                 changed = m["changed_recorded_at"]
@@ -248,7 +251,7 @@ class MemoryRetriever:
                 pref = wants_preferences and m["scope"] == "durable" and m["memory_type"] in ("account_preference", "stakeholder_preference")
                 quality = "disputed" if lifecycle == "disputed" or m["assertion_status"] == "disputed" else "model_confirmed_unverified" if m["assertion_status"] == "confirmed" else m["assertion_status"]
                 text = f'{m["subject"]}: {m["attribute"]} = {m["value"]}'
-                e = Evidence(evidence_id=m["memory_id"],account_id=account.account_id,text=text,sources=tuple(sources),timestamp=datetime.fromisoformat(m["recorded_at"]),valid_from=datetime.fromisoformat(m["valid_from"]) if m["valid_from"] else None,valid_to=datetime.fromisoformat(valid_to) if valid_to else None,assertion_status=m["assertion_status"],lifecycle=lifecycle,scope=m["scope"],applicability=applicability,retrieval_method="fts_memory" if m["memory_type"] == "event" else "structured",ranking=Ranking(lexical_match=relevant,preference_for_intent=pref,stakeholder_match=stakeholder_match,evidence_quality=quality,bm25=None),memory_type=m["memory_type"],stakeholder_id=m["stakeholder_id"],event_status=m["event_status"],cardinality=m["cardinality"],cancellation_source=Source(message_id=m["cancellation_source"]["message_id"],quote=m["cancellation_source"]["quote"],timestamp=datetime.fromisoformat(m["cancellation_source"]["recorded_at"])) if m.get("cancellation_source") else None)
+                e = Evidence(evidence_id=m["memory_id"],account_id=account.account_id,text=text,sources=tuple(sources),timestamp=datetime.fromisoformat(m["recorded_at"]),valid_from=datetime.fromisoformat(m["valid_from"]) if m["valid_from"] else None,valid_to=datetime.fromisoformat(valid_to) if valid_to else None,assertion_status=m["assertion_status"],lifecycle=lifecycle,scope="event_record" if event_record else m["scope"],applicability=applicability,retrieval_method="fts_memory" if m["memory_type"] == "event" else "structured",ranking=Ranking(lexical_match=relevant,preference_for_intent=pref,stakeholder_match=stakeholder_match,evidence_quality=quality,bm25=None),memory_type=m["memory_type"],stakeholder_id=m["stakeholder_id"],event_status=m["event_status"],cardinality=m["cardinality"],cancellation_source=Source(message_id=m["cancellation_source"]["message_id"],quote=m["cancellation_source"]["quote"],timestamp=datetime.fromisoformat(m["cancellation_source"]["recorded_at"])) if m.get("cancellation_source") else None)
                 records.append((e, " ".join((m["subject"],m["attribute"],m["value"],*(source.quote for source in sources)))))
         for row in message_rows:
             for aid, passage in _passages(row["content"], accounts, allowed, mentioned):

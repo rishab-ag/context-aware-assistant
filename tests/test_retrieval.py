@@ -268,3 +268,53 @@ def test_question_is_context_not_factual_evidence(env):
     result = r.retrieve(req(a,'renewal',session_id='s'))
     assert result.status=='no_evidence'
     assert all(e.retrieval_method=='recent_context' for e in result.evidence)
+
+
+@pytest.mark.parametrize('kind', ['event', 'commitment', 'deadline'])
+def test_time_bound_records_retrievable_even_with_temporary_scope(env, kind):
+    _, _, retriever, account, _ = env
+    add(env, account, 'Acme review meeting is April 20.', attribute='meeting date',
+        value='April 20', kind=kind, scope='temporary', assertion='tentative', event='planned')
+    result = retriever.retrieve(RetrievalRequest(user_id='u', account_ids=(account.account_id,), entity_status='resolved', query='review meeting', as_of=T+timedelta(days=200)))
+    record = next(e for e in result.evidence if 'April 20' in e.text)
+    assert record.scope == 'event_record'
+    assert record.assertion_status == 'tentative'
+    assert record.event_status == 'planned'
+    assert record.applicability == 'event_record_occurrence_and_current_validity_unverified'
+
+
+def test_legacy_temporary_event_raw_fallback_when_memory_does_not_match(env):
+    store, _, retriever, account, _ = env
+    mid, _ = add(env, account, 'Acme meeting is April 20.', attribute='meeting',
+                 value='April 20', kind='event', scope='temporary', event='planned')
+    with store._connection() as db:
+        db.execute('DELETE FROM memory_fts WHERE rowid IN (SELECT rowid FROM memories WHERE user_id=? AND memory_type=?)', ('u','event'))
+    result = retriever.retrieve(req(account, 'April meeting'))
+    assert any(s.message_id == mid and s.quote == 'Acme meeting is April 20.' for e in result.evidence for s in e.sources)
+
+
+def test_rescheduled_and_cancelled_messages_are_not_current_raw_facts(env):
+    store, _, retriever, account, _ = env
+    store.add_message('u','s','user','Acme meeting was scheduled for April 20.',T)
+    store.add_message('u','s','user','Acme meeting was rescheduled to April 25.',T+timedelta(days=1))
+    store.add_message('u','s','user','Acme meeting on April 25 was cancelled.',T+timedelta(days=2))
+    result = retriever.retrieve(req(account, 'meeting April'))
+    raw = [e for e in result.evidence if e.retrieval_method == 'fts_message']
+    assert len(raw) == 3
+    assert all(e.applicability == 'historical_context_not_current' and e.lifecycle == 'unknown' for e in raw)
+
+
+def test_misclassified_temporary_business_fact_does_not_suppress_raw(env):
+    _, _, retriever, account, _ = env
+    mid, _ = add(env, account, 'Acme contract deadline is May 5.', attribute='deadline',
+                 value='May 5', kind='business_fact', scope='temporary')
+    result = retriever.retrieve(req(account, 'contract deadline'))
+    assert any(e.retrieval_method == 'fts_message' and any(s.message_id == mid for s in e.sources) for e in result.evidence)
+
+
+def test_preference_misclassification_with_event_status_does_not_hide_raw_source(env):
+    _, _, retriever, account, _ = env
+    mid, _ = add(env, account, 'Acme renewal meeting is May 5.', attribute='meeting',
+                 value='May 5', kind='account_preference', scope='temporary', event='planned')
+    result = retriever.retrieve(req(account, 'renewal meeting'))
+    assert any(e.retrieval_method == 'fts_message' and any(s.message_id == mid for s in e.sources) for e in result.evidence)

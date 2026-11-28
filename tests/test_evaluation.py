@@ -214,3 +214,14 @@ def test_live_replay_stops_before_retrying_a_failed_turn(tmp_path, monkeypatch):
     assert FailingAssistant.calls == 1
     assert [event['type'] for event in result['systems']['proposed']['events']] == ['start', 'msg']
     assert result['systems']['proposed']['probes'][0]['status'] == 'pending'
+
+
+def test_mock_manifest_records_implementation_version_and_fingerprint(tmp_path):
+    from evaluation.__main__ import main
+    from pilot.version import IMPLEMENTATION_VERSION, source_fingerprint
+    output = tmp_path / 'versioned'
+    assert main(['run', '--mode', 'mock', '--output', str(output),
+                 'scenarios/custom/06_unknown.jsonl']) == 0
+    manifest = json.loads((output / 'manifest.json').read_text())
+    assert manifest['implementation_version'] == IMPLEMENTATION_VERSION
+    assert manifest['source_sha256'] == source_fingerprint()

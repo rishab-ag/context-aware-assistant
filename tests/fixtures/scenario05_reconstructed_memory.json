@@ -1,0 +1,17 @@
+{
+  "provenance": "Reconstructed from the persisted accepted memory and source of the 13.1 live run. The original provider extraction response was not retained; this is not a verbatim provider response.",
+  "memory": {
+    "account_reference": "Cedar",
+    "memory_type": "event",
+    "subject": "renewal meeting",
+    "attribute": "date",
+    "value": "April 20",
+    "source_quote": "Cedar renewal meeting is April 20.",
+    "effective_at": null,
+    "cancel_effective_at": null,
+    "cardinality": "single",
+    "event_status": "planned",
+    "assertion_status": "confirmed",
+    "scope": "temporary"
+  }
+}

@@ -237,3 +237,23 @@ def test_long_session_recalls_earlier_fact(env):
     p.add(["Acme"], intent="question", topics=["budget"])
     a.chat("u", "s", "What is the Acme budget?", T + timedelta(seconds=20))
     assert any("2500" in x["content"] for x in generation_context(p)["evidence"])
+
+
+def test_recorded_event_fields_reach_context_after_abandon_and_restart(env):
+    from pathlib import Path
+    fixture = json.loads((Path(__file__).parent / 'fixtures/scenario05_reconstructed_memory.json').read_text())
+    event = fixture['memory']
+    make, provider, path = env
+    assistant = make(); assistant.start_session('u', 'first', T)
+    provider.add(['Cedar'], memories=[event])
+    assistant.chat('u', 'first', event['source_quote'], T)
+    # Deliberately leave the first session open and reconstruct the assistant.
+    assistant = make(); assistant.start_session('u', 'next', T + timedelta(days=1))
+    provider.add(['Cedar'], intent='question', topics=['renewal', 'meeting'])
+    assistant.chat('u', 'next', 'When is the Cedar renewal meeting?', T + timedelta(days=1))
+    evidence = generation_context(provider)['evidence']
+    found = [e for e in evidence if any(s['quote'] == event['source_quote'] for s in e['sources'])]
+    assert found and found[0]['event_status'] == 'planned'
+    assert found[0]['applicability'] == 'event_record_occurrence_and_current_validity_unverified'
+    with sqlite3.connect(path / 'pilot.sqlite3') as db:
+        assert db.execute('select scope from memories where memory_type = ?', ('event',)).fetchone() == ('temporary',)
