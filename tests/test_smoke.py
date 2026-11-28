@@ -18,12 +18,9 @@ def test_public_interface_and_imports():
     assert Reply("hello", 2).input_tokens == 2
 
 
-def test_unimplemented_interface_fails_explicitly(tmp_path):
+def test_chat_fails_explicitly(tmp_path):
+    assistant = Assistant(str(tmp_path), {"model": "example", "api_key_env": "EXAMPLE_KEY"})
+    assistant.start_session("u", "s", datetime.min)
     with pytest.raises(NotImplementedError):
-        Assistant(str(tmp_path), {"model": "example", "api_key_env": "EXAMPLE_KEY"})
-    assistant = object.__new__(Assistant)
-    for call in (lambda: assistant.start_session("u", "s", datetime.min),
-                 lambda: assistant.chat("u", "s", "hello", datetime.min),
-                 lambda: assistant.end_session("u", "s", datetime.min)):
-        with pytest.raises(NotImplementedError):
-            call()
+        assistant.chat("u", "s", "hello", datetime.min)
+    assistant.end_session("u", "s", datetime.min)

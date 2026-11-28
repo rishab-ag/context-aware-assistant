@@ -1,4 +1,4 @@
-# Decision log (initial; implementation pending)
+# Decision log
 
 ## Diagnosis
 
@@ -21,3 +21,11 @@ Session-only or cross-session recency alone is simpler, but can bury old importa
 Assume the manager supplies account identity in messages or follow-ups: otherwise the system should seek clarification or limit retrieval. If this is false, stronger entity resolution and an explicit account selection mechanism will be needed. Assume a single local process initially; if concurrent writers are expected, transactional coordination and load testing will be needed. Treat account facts as potentially changing: version them with provenance, and resolve conflicting or uncertain facts conservatively. If the product requires different retention or deletion policies, revise storage accordingly.
 
 At 15 accounts over six months, retrieval relevance and growing evidence/context are likely to constrain quality before SQLite storage capacity; this is unverified. Measure recall, latency, database size and context consumption before scaling indexes or retrieval. The midday update and its effect are unknown; incorporate and record it when supplied.
+
+## Persistence implementation
+
+SQLite stores users, composite user/session keys and original messages under `data_dir`; message IDs break timestamp ties and support future evidence references. Every write commits independently, and failures roll back. All message reads and status updates require user scope; a composite foreign key enforces ownership at the database layer. User messages are pending until explicitly marked processed or failed. Retention and deletion remain undecided.
+
+Assume naive timestamps are UTC; normalize aware times to UTC at microsecond precision. If input timestamps are local but naive, require timezone-aware inputs or explicit timezone metadata. Identical lifecycle retries are accepted, but conflicting lifecycle events are rejected rather than silently overwriting history. No rule currently prohibits writes after session end: later orchestration must decide whether delayed messages are valid.
+
+Keep SQLite's default rollback journal and use a five-second busy timeout: simple local access does not yet justify WAL checkpoints and sidecars. If concurrent access becomes a measured bottleneck, evaluate WAL, checkpointing and workload-specific locking. No schema version/migration system has been implemented. `chat()` remains unimplemented, so the obligation to commit user input before external calls is a future integration requirement.
