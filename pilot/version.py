@@ -2,7 +2,7 @@
 from hashlib import sha256
 from pathlib import Path
 
-IMPLEMENTATION_VERSION = "13.2-event-retention-v1"
+IMPLEMENTATION_VERSION = "13.3-independent-raw-v1"
 
 
 def source_fingerprint() -> str:

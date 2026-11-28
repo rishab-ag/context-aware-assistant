@@ -97,14 +97,14 @@ def test_failure_recovery_and_generation_failure_persists_fact(env):
     make, p, _ = env; a = make(); a.start_session("u", "s", T)
     text = "Acme is active."
     p.extractions.append(InvalidResponseError("invalid"))
-    with pytest.raises(InvalidResponseError): a.chat("u", "s", text, T)
+    a.chat("u", "s", text, T)
     assert a._store.unprocessed_messages("u")[0].content == text
     p.add(["Acme"], memories=[fact(text)])
     p.add(["Acme"], intent="question", topics=["status"])
     p.generations.append(InvalidResponseError("invalid"))
     with pytest.raises(InvalidResponseError): a.chat("u", "s", "Acme status?", T + timedelta(seconds=1))
     assert len(a._memory.identities("u")) == 1
-    assert len(a._store.session_history("u", "s")) == 2
+    assert len(a._store.session_history("u", "s")) == 3
     assert a._store.unprocessed_messages("u") == []
     p.add(["Acme"], intent="question", topics=["status"])
     a.chat("u", "s", "Acme status?", T + timedelta(seconds=2))
@@ -216,14 +216,14 @@ def test_foreign_source_reference_rejected(env):
 def test_retry_limit_does_not_block_future_turns_forever(env):
     make, p, _ = env; a = make(); a.start_session("u", "s", T)
     p.extractions.append(InvalidResponseError("bad"))
-    with pytest.raises(InvalidResponseError): a.chat("u", "s", "First", T)
+    a.chat("u", "s", "First", T)
     for i in range(2):
-        p.extractions.append(InvalidResponseError("bad"))
-        with pytest.raises(InvalidResponseError): a.chat("u", "s", f"Next {i}", T + timedelta(seconds=i+1))
+        p.extractions.append(InvalidResponseError("bad"))  # prior pending extraction
+        p.add()  # current extraction continues
+        a.chat("u", "s", f"Next {i}", T + timedelta(seconds=i+1))
     with sqlite3.connect(a._store.path) as db:
         assert db.execute("SELECT attempts FROM extraction_retries WHERE message_id=1").fetchone()[0] == 2
-    # The exhausted first turn is skipped; the next pending turn can recover.
-    p.add(); p.add()
+    p.add()
     a.chat("u", "s", "Final", T + timedelta(seconds=3))
 
 
@@ -257,3 +257,97 @@ def test_recorded_event_fields_reach_context_after_abandon_and_restart(env):
     assert found[0]['applicability'] == 'event_record_occurrence_and_current_validity_unverified'
     with sqlite3.connect(path / 'pilot.sqlite3') as db:
         assert db.execute('select scope from memories where memory_type = ?', ('event',)).fetchone() == ('temporary',)
+
+
+@pytest.mark.parametrize('mode', ['empty', 'unresolved', 'failed'])
+def test_raw_history_survives_extraction_outcomes_and_restart(env, mode):
+    make, p, _ = env
+    a = make(); a.start_session('u', 'old', T)
+    text = 'Cedar renewal meeting is April 20.'
+    if mode == 'failed':
+        p.extractions.append(InvalidResponseError('bad extraction'))
+    elif mode == 'unresolved':
+        item = fact(text, account=None, subject='renewal meeting', attribute='date', value='April 20', kind='event')
+        item['event_status'] = 'planned'
+        p.add([], memories=[item])
+    else:
+        p.add()
+    a.chat('u', 'old', text, T)
+    a = make(); a.start_session('u', 'new', T + timedelta(days=1))
+    if mode == 'failed':
+        p.extractions.append(InvalidResponseError('retry still fails'))
+    p.add([], intent='question', topics=['renewal', 'meeting'])
+    a.chat('u', 'new', 'When is the Cedar renewal meeting?', T + timedelta(days=1))
+    ctx = generation_context(p)
+    assert any(s['quote'] == text for e in ctx['evidence'] for s in e['sources'])
+    assert all(e['applicability'] == 'historical_context_not_current' for e in ctx['evidence'] if e['kind'] == 'fts_message')
+    assert a._memory.identities('u') == ()
+
+
+def test_raw_history_is_user_scoped_and_excludes_future_and_current_question(env):
+    make, p, _ = env; a = make()
+    for user in ('u','v'): a.start_session(user,'s',T)
+    p.add(); a.chat('u','s','Cedar meeting is April 20.',T)
+    p.add(); a.chat('v','s','Cedar meeting is secret.',T)
+    p.add(); a.chat('u','s','Cedar meeting moved to May 5.',T+timedelta(days=5))
+    p.add([],intent='question',topics=['meeting'])
+    a.chat('u','s','When is the Cedar meeting?',T+timedelta(days=1))
+    evidence = generation_context(p)['evidence']
+    dump = json.dumps(evidence)
+    assert 'April 20' in dump and 'secret' not in dump and 'May 5' not in dump
+    assert 'When is the Cedar meeting?' not in dump
+
+
+def test_raw_history_ignores_similar_names_mixed_passages_and_pronouns(env):
+    make, p, _ = env; a = make(); a.start_session('u','s',T)
+    p.add(); a.chat('u','s','Cedar Labs meeting is May 5.',T)
+    p.add(); a.chat('u','s','Cedar and Other meeting is June 6.',T+timedelta(seconds=1))
+    p.add(); a.chat('u','s','Cedar meeting is April 20.',T+timedelta(seconds=2))
+    p.add([], intent='question',topics=['meeting'])
+    a.chat('u','s','When is the Cedar meeting?',T+timedelta(seconds=3))
+    dump = json.dumps(generation_context(p)['evidence'])
+    assert 'April 20' in dump and 'May 5' not in dump and 'June 6' not in dump
+    p.add([],intent='follow_up',topics=['meeting'])
+    a.chat('u','s','When is its meeting?',T+timedelta(seconds=4))
+    assert not generation_context(p)['evidence']
+
+
+def test_opt_in_synthetic_diagnostics_capture_selection_without_default_logging(env):
+    from pathlib import Path
+    make, p, path = env
+    a = make(); a.start_session('u','s',T); p.add(); a.chat('u','s','Cedar meeting is April 20.',T)
+    assert not (path / 'synthetic-diagnostics.jsonl').exists()
+    b = Assistant(str(path), {'model':'mock','api_key_env':'KEY','max_retries':0,'synthetic_diagnostics':True})
+    p.add([],intent='question',topics=['meeting'])
+    b.chat('u','s','When is the Cedar meeting?',T+timedelta(seconds=1))
+    entries = [json.loads(line) for line in (path / 'synthetic-diagnostics.jsonl').read_text().splitlines()]
+    context = next(x for x in entries if x['event'] == 'context')
+    assert context['selected_ids'] and len(context['request_sha256']) == 64
+    assert any(x['event'] == 'raw_retrieval' for x in entries)
+
+
+def test_raw_long_history_keeps_corrections_and_cancellations_as_historical(env):
+    make, p, _ = env; a = make(); a.start_session('u','s',T)
+    for text in ('Cedar meeting is April 20.', 'Cedar meeting moved to May 5.', 'Cedar meeting was cancelled.'):
+        p.add(); a.chat('u','s',text,T)
+    for i in range(20):
+        p.add(); a.chat('u','s',f'Other routine update {i}.',T+timedelta(minutes=i+1))
+    p.add([], intent='question',topics=['meeting'])
+    a.chat('u','s','What happened to the Cedar meeting?',T+timedelta(days=1))
+    evidence = generation_context(p)['evidence']
+    texts = [e['content'] for e in evidence if e['kind'] == 'fts_message']
+    assert all(any(phrase in text for text in texts) for phrase in ('April 20', 'May 5', 'cancelled'))
+    assert all(e['applicability'] == 'historical_context_not_current' for e in evidence if e['kind'] == 'fts_message')
+
+
+def test_known_alias_recovers_raw_history_under_canonical_name(env):
+    make, p, _ = env; a = make(); a.start_session('u','s',T)
+    text = 'Acme is active.'
+    p.add(['Acme'], memories=[fact(text)]); a.chat('u','s',text,T)
+    account = a._memory.identities('u')[0]
+    mid = a._store.add_message('u','s','user','Acme is also called AC.',T, processing_status='processed')
+    a._memory.add_alias('u', account.account_id, 'AC', mid, 'Acme is also called AC.')
+    p.add(); a.chat('u','s','Acme meeting is April 20.',T+timedelta(seconds=1))
+    p.add(['AC'], intent='question',topics=['meeting'])
+    a.chat('u','s','When is the AC meeting?',T+timedelta(seconds=2))
+    assert any('April 20' in e['content'] for e in generation_context(p)['evidence'])

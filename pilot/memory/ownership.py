@@ -4,7 +4,7 @@ from pilot.memory.schemas import Account
 from pilot.memory.store import MemoryStore
 
 
-def verify_context(store: MemoryStore, user_id: str, accounts: tuple[Account, ...], result: RetrievalResult) -> None:
+def verify_context(store: MemoryStore, user_id: str, accounts: tuple[Account, ...], result: RetrievalResult, query: str = "") -> None:
     if result.user_id != user_id:
         raise ValueError("Retrieval result ownership mismatch")
     with store._connection() as conn:
@@ -16,9 +16,18 @@ def verify_context(store: MemoryStore, user_id: str, accounts: tuple[Account, ..
                 row = conn.execute("SELECT name FROM stakeholders WHERE user_id=? AND account_id=? AND stakeholder_id=?", (user_id, account.account_id, person.stakeholder_id)).fetchone()
                 if row is None or row[0] != person.name:
                     raise ValueError("Unowned or invalid stakeholder")
+        from pilot.memory.raw import explicit_names, passage_matches
+        raw_names = explicit_names(query)
+        if result.raw_name is not None and (len(raw_names) != 1 or raw_names[0].casefold() != result.raw_name.casefold()):
+            raise ValueError("Raw account must be explicitly and unambiguously named")
+        raw_variants = (result.raw_name,) if result.raw_name else ()
+        matched = [a for a in accounts if result.raw_name and result.raw_name.casefold() in {n.casefold() for n in (a.name, *a.aliases)}]
+        if len(matched) == 1:
+            raw_variants = (matched[0].name, *matched[0].aliases)
         ids = {a.account_id for a in accounts}
         for evidence in result.evidence:
-            if evidence.account_id not in ids:
+            raw = evidence.account_id == "" and result.raw_name is not None and evidence.retrieval_method == "fts_message"
+            if not raw and evidence.account_id not in ids:
                 raise ValueError("Evidence account is outside resolved scope")
             if evidence.stakeholder_id is not None and conn.execute("SELECT 1 FROM stakeholders WHERE user_id=? AND account_id=? AND stakeholder_id=?", (user_id, evidence.account_id, evidence.stakeholder_id)).fetchone() is None:
                 raise ValueError("Evidence stakeholder is outside resolved scope")
@@ -33,6 +42,8 @@ def verify_context(store: MemoryStore, user_id: str, accounts: tuple[Account, ..
                 link = conn.execute("SELECT c.quote,m.content FROM memory_cancellations c JOIN messages m ON m.user_id=c.user_id AND m.message_id=c.message_id WHERE c.user_id=? AND c.account_id=? AND c.memory_id=? AND c.message_id=? AND c.recorded_at=? AND m.role='user'", (user_id, evidence.account_id, evidence.evidence_id, cancellation.message_id, _timestamp(cancellation.timestamp))).fetchone()
                 if not structured or link is None or link[0] != cancellation.quote or not cancellation.quote or cancellation.quote not in link[1]:
                     raise ValueError("Cancellation source is not owned or does not match")
+            if raw and (evidence.role != "user" or not any(passage_matches(evidence.text, name) for name in raw_variants)):
+                raise ValueError("Raw evidence does not explicitly identify the account")
             if not evidence.sources:
                 raise ValueError("Evidence has no source")
             for source in evidence.sources:

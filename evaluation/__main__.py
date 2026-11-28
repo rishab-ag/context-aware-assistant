@@ -28,6 +28,7 @@ def main(argv=None):
     execute.add_argument('--mode', choices=('dry-run','mock','live'), default='dry-run')
     execute.add_argument('--approve-paid', action='store_true', help='Explicit authorization for this paid run')
     execute.add_argument('--output', help='New output directory for mock or live results')
+    execute.add_argument('--synthetic-diagnostics', action='store_true', help='Save sensitive evidence diagnostics for synthetic scenarios only')
     execute.add_argument('--model', default='mock-model'); execute.add_argument('--api-key-env', default='OPENAI_API_KEY')
     execute.add_argument('--input-price'); execute.add_argument('--cached-input-price'); execute.add_argument('--output-price')
     execute.add_argument('--count-request-max', default='0', help='OpenAI Responses input-token counting charge bound (USD per request; defaults to 0)')
@@ -68,8 +69,8 @@ def main(argv=None):
         load_dotenv(override=False)
     pricing = Pricing(args.input_price, args.cached_input_price, args.output_price) if cost else None
     llm_config = LLMConfig(args.model, args.api_key_env, max_output_tokens=args.max_output, max_retries=args.max_retries, pricing=pricing)
-    config = {'model': args.model, 'api_key_env': args.api_key_env, 'max_output_tokens': args.max_output, 'max_retries': args.max_retries, 'pricing': pricing}
-    manifest = {'implementation_version': IMPLEMENTATION_VERSION, 'source_sha256': source_fingerprint(), 'mode': args.mode, 'systems': systems, 'model': args.model, 'api_key_env': args.api_key_env,
+    config = {'synthetic_diagnostics': args.synthetic_diagnostics, 'model': args.model, 'api_key_env': args.api_key_env, 'max_output_tokens': args.max_output, 'max_retries': args.max_retries, 'pricing': pricing}
+    manifest = {'synthetic_diagnostics': args.synthetic_diagnostics, 'implementation_version': IMPLEMENTATION_VERSION, 'source_sha256': source_fingerprint(), 'mode': args.mode, 'systems': systems, 'model': args.model, 'api_key_env': args.api_key_env,
                 'max_output_tokens': args.max_output, 'max_input_tokens': args.max_input, 'input_margin': args.input_margin,
                 'max_retries': args.max_retries, 'pricing': {'input': args.input_price, 'cached_input': args.cached_input_price, 'output': args.output_price, 'count_request_max': args.count_request_max},
                 'budget': args.budget, 'estimate': cost, 'seed': None, 'scenarios': [{'name': s['name'], 'sha256': s['sha256']} for s in scenarios]}

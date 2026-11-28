@@ -1,7 +1,7 @@
 """Read-only, source-grounded extraction candidate generation."""
 import json
 import re
-from typing import Protocol
+from typing import Protocol, Callable
 
 from pilot.memory.entity_resolver import EntityResolver, _matches, _contains
 from pilot.memory.schemas import Account, ExtractionResponse, ExtractionResult, MemoryCandidate, Rejection
@@ -32,12 +32,13 @@ def _in_question(quote: str, source: str) -> bool:
 
 
 class MemoryExtractor:
-    def __init__(self, store: MemoryStore, client: StructuredClient, *, context_messages: int = 8, context_chars: int = 12000, max_accounts: int = 100) -> None:
+    def __init__(self, store: MemoryStore, client: StructuredClient, *, context_messages: int = 8, context_chars: int = 12000, max_accounts: int = 100, observer: Callable | None = None) -> None:
         if not 0 <= context_messages <= 30 or not 100 <= context_chars <= 50000 or not 1 <= max_accounts <= 200:
             raise ValueError("Invalid extraction bounds")
         self.store, self.client = store, client
         self.context_messages, self.context_chars, self.max_accounts = context_messages, context_chars, max_accounts
         self.resolver = EntityResolver()
+        self.observer = observer
 
     def extract(self, user_id: str, message_id: int, accounts: tuple[Account, ...] = ()) -> ExtractionResult:
         source = self.store.get_message(user_id, message_id)
@@ -65,6 +66,8 @@ class MemoryExtractor:
         result = self.client.generate_structured(INSTRUCTIONS, [{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}], ExtractionResponse, purpose="extraction")
         if not isinstance(result.value, ExtractionResponse):
             raise ExtractionError("Provider returned an invalid extraction")
+        if self.observer is not None:
+            self.observer(result.value)
         candidates, rejected = [], []
         prior_user_text = "\n".join(m.content for m in bounded if m.role == "user")
         for index, proposal in enumerate(result.value.memories):

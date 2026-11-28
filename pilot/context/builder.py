@@ -101,9 +101,9 @@ class ContextBuilder:
         instant = _timestamp(timestamp)
         allowed = {a.account_id for a in accounts}
         permitted_people = {a.account_id: {p.stakeholder_id for p in a.stakeholders} for a in accounts}
-        resolved = retrieval.status in ("ok", "no_evidence") and bool(accounts)
+        resolved = retrieval.status in ("ok", "no_evidence") and bool(accounts or retrieval.raw_name)
         base = {"current_user_message": message, "as_of_utc": instant, "retrieval_status": retrieval.status,
-                "historical_query": historical,
+                "historical_query": historical, "explicit_raw_account": retrieval.raw_name,
                 "accounts": [{"id": a.account_id, "name": a.name,
                               "stakeholders": [{"id": p.stakeholder_id, "name": p.name} for p in a.stakeholders if p.stakeholder_id in stakeholder_ids]}
                              for a in accounts] if resolved else [], "evidence": []}
@@ -117,6 +117,8 @@ class ContextBuilder:
                 reason = "identity_unresolved"
             elif retrieval.status == "no_evidence" and e.retrieval_method != "recent_context":
                 reason = "retrieval_has_no_evidence"
+            elif e.account_id == "" and retrieval.raw_name and e.retrieval_method == "fts_message":
+                pass
             elif e.account_id not in allowed or (e.stakeholder_id is not None and e.stakeholder_id not in permitted_people[e.account_id]):
                 reason = "outside_resolved_scope"
             elif _timestamp(e.timestamp) > instant or (e.valid_from and _timestamp(e.valid_from) > instant):

@@ -84,6 +84,7 @@ class RetrievalResult(BaseModel):
     user_id: str = Field(min_length=1)
     status: Literal["ok", "no_evidence", "ambiguous", "unresolved", "unknown_account", "unknown_stakeholder"]
     evidence: tuple[Evidence, ...] = ()
+    raw_name: str | None = None
     note: str
 
 

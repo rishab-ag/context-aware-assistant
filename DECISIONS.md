@@ -30,3 +30,7 @@ The offline [evaluation plan](docs/evaluation-plan.md) uses current OpenAI prici
 ## Event retention after live failure
 
 Scenario 05 exposed a mismatch between event retention and temporary instruction scope. Version 13.2 retains dated event, commitment and deadline evidence independently of that scope, without inferring occurrence or current validity. Raw evidence is historical and unverified; temporary preference gating still trades fallback recall for avoiding reuse of expired overrides. Cancellation and rescheduling state are not fully resolved. The saved live failure remains historical, and mocked regression tests do not establish live quality. New run manifests identify the implementation and source fingerprint; see `docs/audit.md`.
+
+## Independent evidence paths
+
+Two live failures showed that account registration and model classifications could block historical recall. Version 13.3 adds a user-scoped lexical raw-message path alongside structured retrieval. Explicit single-name matching and source verification prioritize isolation over recall; raw passages remain historical and unverified, and do not automatically establish current truth. Invalid extraction can leave a message pending while retrieval continues; serious provider and budget errors propagate. Synthetic-only opt-in diagnostics expose evidence selection without putting prompts in normal telemetry. The two earlier live failures remain historical; mocked evidence-flow tests do not prove live quality. See `docs/architecture.md` for remaining limits.

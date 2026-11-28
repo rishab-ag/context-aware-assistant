@@ -4,10 +4,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 import time
+import json
+from pathlib import Path
+from hashlib import sha256
+from dataclasses import asdict
 
 from pilot.context.builder import ContextBuilder
 from pilot.config import parse_config, environment_config
-from pilot.llm.client import ResponsesClient
+from pilot.llm.client import ResponsesClient, InvalidResponseError
+from pilot.memory.extractor import ExtractionError
+from pilot.memory.raw import explicit_names, retrieve_raw
 from pilot.memory.entity_resolver import _contains, _mentioned
 from pilot.memory.extractor import MemoryExtractor
 from pilot.memory.manager import MemoryManager
@@ -27,6 +33,7 @@ class Assistant:
     def __init__(self, data_dir: str, config: dict | None = None) -> None:
         self._config = parse_config(config)
         self._data_dir = data_dir
+        self._diagnostics = bool(config and config.get("synthetic_diagnostics", False))
         self._store = MemoryStore(data_dir)
         self._memory = MemoryManager(self._store)
         self._retriever = MemoryRetriever(self._store)
@@ -55,9 +62,15 @@ class Assistant:
         with self._store._connection() as conn:
             return self._retriever._identities(conn, user_id, _timestamp(ts))
 
+    def _diagnose(self, event, **details):
+        if self._diagnostics:
+            with (Path(self._data_dir) / "synthetic-diagnostics.jsonl").open("a", encoding="utf-8") as stream:
+                stream.write(json.dumps({"event": event, **details}, default=str, ensure_ascii=False) + "\n")
+
     def _process(self, user_id, source, extractor):
         result = extractor.extract(user_id, source.message_id, self._identities_at(user_id, source.timestamp))
-        self._memory.process(user_id, source.message_id, result)
+        decisions = self._memory.process(user_id, source.message_id, result)
+        self._diagnose("extraction", message_id=source.message_id, validated=result.model_dump(mode="json"), decisions=[asdict(d) for d in decisions])
         return result
 
     def chat(self, user_id: str, session_id: str, message: str, ts: datetime) -> Reply:
@@ -77,18 +90,26 @@ class Assistant:
                 cursor = conn.execute("INSERT INTO messages(user_id,session_id,role,content,timestamp,processing_status) VALUES (?,?,?,?,?,?)", (user_id, session_id, "user", message, stamp, "pending"))
                 message_id = cursor.lastrowid
             client = self._client()
-            extractor = MemoryExtractor(self._store, client)
+            observer = (lambda value: self._diagnose("validated_extraction", response=value.model_dump(mode="json"))) if self._diagnostics else None
+            extractor = MemoryExtractor(self._store, client, observer=observer)
             # Retry at most one prior failed/pending turn, ordered by business time.
             with self._store._connection() as conn:
                 row = conn.execute("SELECT m.message_id FROM messages m LEFT JOIN extraction_retries r ON r.user_id=m.user_id AND r.message_id=m.message_id WHERE m.user_id=? AND m.role='user' AND m.processing_status='pending' AND m.message_id!=? AND m.timestamp<=? AND COALESCE(r.attempts,0)<2 ORDER BY m.timestamp,m.message_id LIMIT 1", (user_id, message_id, stamp)).fetchone()
                 if row:
                     conn.execute("INSERT INTO extraction_retries(user_id,message_id,attempts) VALUES(?,?,1) ON CONFLICT(user_id,message_id) DO UPDATE SET attempts=attempts+1", (user_id, row[0]))
             if row:
-                self._process(user_id, self._store.get_message(user_id, row[0]), extractor)
+                try:
+                    self._process(user_id, self._store.get_message(user_id, row[0]), extractor)
+                except (InvalidResponseError, ExtractionError) as exc:
+                    self._diagnose("extraction_failed", message_id=row[0], error=type(exc).__name__)
             source = self._store.get_message(user_id, message_id)
-            extraction = self._process(user_id, source, extractor)
+            try:
+                extraction = self._process(user_id, source, extractor)
+            except (InvalidResponseError, ExtractionError) as exc:
+                self._diagnose("extraction_failed", message_id=message_id, error=type(exc).__name__)
+                extraction = None
             accounts = self._identities_at(user_id, ts)
-            analysis = extraction.analysis
+            analysis = extraction.analysis if extraction else None
             references = [ref for ref in (analysis.account_references if analysis else []) if ref and _contains(message, ref)]
             explicit = _mentioned(message, accounts)
             unknown = any(not any(_contains(a.name, ref) or any(_contains(alias, ref) for alias in a.aliases) for a in explicit) for ref in references)
@@ -118,8 +139,25 @@ class Assistant:
                 as_of=ts, historical=analysis.historical if analysis else False, entity_status=status,
                 temporary_scope=analysis.temporary_scope if analysis and analysis.temporary_scope and _contains(message, analysis.temporary_scope) else None)
             result = self._retriever.retrieve(req)
-            builder = ContextBuilder(client, verify=lambda uid, acc, res: verify_context(self._store, uid, acc, res))
+            result = result.model_copy(update={"evidence": tuple(e for e in result.evidence if all(src.message_id != message_id for src in e.sources))})
+            names = explicit_names(message)
+            aliases = ()
+            if len(names) == 1 and len(selected) == 1 and names[0].casefold() in {x.casefold() for x in (selected[0].name, *selected[0].aliases)}:
+                aliases = (selected[0].name, *selected[0].aliases)
+            raw = retrieve_raw(self._store, user_id, message, ts, message_id, names, aliases) if status != "ambiguous" else None
+            if raw:
+                raw_name, raw_items = raw
+                existing = {(s.message_id, s.quote.casefold()) for e in result.evidence for s in e.sources}
+                added = tuple(e for e in raw_items if not all((src.message_id, src.quote.casefold()) in existing for src in e.sources))
+                if raw_items:
+                    result = result.model_copy(update={"raw_name": raw_name, "status": "ok", "evidence": (*result.evidence, *added)[:30]})
+                self._diagnose("raw_retrieval", name=raw_name, evidence=[e.model_dump(mode="json") for e in raw_items])
+            self._last_retrieval = result
+            self._diagnose("retrieval", status=result.status, evidence=[e.model_dump(mode="json") for e in result.evidence])
+            builder = ContextBuilder(client, verify=lambda uid, acc, res: verify_context(self._store, uid, acc, res, query=message))
             context = builder.build(user_id=user_id, message=message, timestamp=ts, accounts=tuple(selected), stakeholder_ids=people, retrieval=result, historical=req.historical)
+            fingerprint = sha256(json.dumps(context.provider_request(), sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
+            self._diagnose("context", decisions=[asdict(d) for d in context.diagnostics.decisions], evidence_ids=[e.evidence_id for e in result.evidence], selected_ids=[e.evidence_id for i, e in enumerate(result.evidence) if context.diagnostics.decisions[i].reason == "selected_priority"], request_sha256=fingerprint)
             response = client.generate_text(context.instructions, context.messages())
             self._store.add_message(user_id, session_id, "assistant", response.text, ts, processing_status="processed")
             success = True

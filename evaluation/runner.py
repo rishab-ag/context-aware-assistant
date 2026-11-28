@@ -104,6 +104,8 @@ def run(scenarios, systems, output, config, judge, *, mode, guard=None, manifest
                                 else:
                                     trace.clear()
                                     reply = assistant.chat(event['user'], event['session'], event['text'], ts)
+                                    if system == 'proposed' and hasattr(assistant, '_last_retrieval'):
+                                        trace[:] = [source.quote for item in assistant._last_retrieval.evidence for source in item.sources]
                                     record['input_tokens'] = reply.input_tokens
                                     record['budget_violation'] = reply.input_tokens > 8000
                                     if probe is not None:
