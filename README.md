@@ -1,6 +1,6 @@
 # Pilot memory foundation
 
-Pilot is an account manager assistant intended to recall account-specific history across sessions while grounding answers in evidence. SQLite persistence, session lifecycle and a standalone OpenAI Responses client are implemented. `chat()` raises `NotImplementedError`; a standalone extraction and transactional memory pipeline exists, but retrieval ranking, context construction and evaluation are not implemented.
+Pilot is an account manager assistant intended to recall account-specific history across sessions while grounding answers in evidence. SQLite persistence, session lifecycle and a standalone OpenAI Responses client are implemented. `chat()` raises `NotImplementedError`; a standalone extraction and transactional memory pipeline exists, and account-aware local retrieval exist; context construction and evaluation are not implemented.
 
 ## Setup
 
@@ -61,3 +61,7 @@ For the optional paid live tests, set `OPENAI_API_KEY` and `PILOT_MODEL` in `.en
 Optional price variables `PILOT_INPUT_PRICE_PER_MILLION`, `PILOT_CACHED_INPUT_PRICE_PER_MILLION`, and `PILOT_OUTPUT_PRICE_PER_MILLION` must be set together. When omitted, estimated costs are unknown.
 
 Paid calls require explicit approval. Use mocked tests by default and follow the cost controls in [AGENTS.md](AGENTS.md).
+
+## Account-aware retrieval
+
+`MemoryRetriever(store).retrieve(request)` accepts a validated `RetrievalRequest` with caller-resolved, user-owned account IDs and a supplied `as_of` timestamp. It returns scoped evidence and an explicit status; it makes no model calls. See [architecture](docs/architecture.md) for query fields, provenance, ranking and limitations. `PYTHONPATH=. python benchmarks/retrieval.py` runs the local synthetic benchmark without API access.

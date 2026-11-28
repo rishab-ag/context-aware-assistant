@@ -59,3 +59,7 @@ An explicit runtime initializer loads an optional `.env` without overwriting pro
 ## Approved live checks
 
 Two explicitly approved `gpt-5.4-mini` live tests passed with retries disabled; their provider usage and estimated generation cost are recorded in `docs/live-validation.md`. All further development uses mocked responses unless explicitly authorized. Earlier failed requests have unknown usage or cost, so total project spend is not established.
+
+## Account-aware retrieval
+
+Use persisted FTS5 indexes plus structured SQL and bounded recent context; populate and update indexes transactionally. Apply ownership, temporal and account scoping before temporary scoped BM25 ranking so other users do not influence scores. Refuse ambiguous identities and only expose explicitly single-account raw sentences. Use literal scope matching for temporary preferences and label their unknown expiry. These choices favor isolation and traceability over recall: lexical paraphrases, pronouns and mixed-account statements can be missed. A local six-month synthetic benchmark is in `benchmarks/retrieval.py`; it measures latency, not clinical or product quality. No model calls were made.
