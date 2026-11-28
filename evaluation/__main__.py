@@ -4,6 +4,7 @@ from contextlib import nullcontext
 from decimal import Decimal
 import json
 from pathlib import Path
+from dotenv import load_dotenv
 
 from pilot.llm.client import LLMConfig, Pricing, ResponsesClient
 from evaluation.budget import BudgetError, SpendingGuard, amount
@@ -28,7 +29,7 @@ def main(argv=None):
     execute.add_argument('--output', help='New output directory for mock or live results')
     execute.add_argument('--model', default='mock-model'); execute.add_argument('--api-key-env', default='OPENAI_API_KEY')
     execute.add_argument('--input-price'); execute.add_argument('--cached-input-price'); execute.add_argument('--output-price')
-    execute.add_argument('--count-request-max', help='Conservative maximum charge per token-count request')
+    execute.add_argument('--count-request-max', default='0', help='OpenAI Responses input-token counting charge bound (USD per request; defaults to 0)')
     execute.add_argument('--budget', help='Maximum reserved spend in configured currency')
     execute.add_argument('--max-input', type=int, default=100000)
     execute.add_argument('--input-margin', type=int, default=1024)
@@ -49,7 +50,7 @@ def main(argv=None):
         Pricing(args.input_price, args.cached_input_price, args.output_price)
         cost = estimate(scenarios, systems, input_rate=args.input_price, output_rate=args.output_price,
                         count_cost=args.count_request_max, cached_input_rate=args.cached_input_price, max_input=args.max_input, max_output=args.max_output, max_retries=args.max_retries)
-    elif any(v is not None for v in values):
+    elif any(v is not None for v in values[:3]):
         p.error('All input, cached-input, output and count-request prices are required together')
     if args.mode == 'dry-run':
         print(json.dumps({'mode': 'dry-run', 'systems': systems, 'scenarios': [s['name'] for s in scenarios], 'estimate': cost or 'unknown: pricing bounds not provided'}, indent=2)); return 0
@@ -62,6 +63,8 @@ def main(argv=None):
         if Decimal(cost['estimated_maximum']) > amount(args.budget): p.error('Estimated maximum exceeds the budget; reduce scope or explicitly revise the budget')
     elif args.approve_paid:
         p.error('--approve-paid is only for live mode')
+    if args.mode == 'live':
+        load_dotenv(override=False)
     pricing = Pricing(args.input_price, args.cached_input_price, args.output_price) if cost else None
     llm_config = LLMConfig(args.model, args.api_key_env, max_output_tokens=args.max_output, max_retries=args.max_retries, pricing=pricing)
     config = {'model': args.model, 'api_key_env': args.api_key_env, 'max_output_tokens': args.max_output, 'max_retries': args.max_retries, 'pricing': pricing}

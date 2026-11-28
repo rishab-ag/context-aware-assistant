@@ -174,3 +174,19 @@ def test_live_budget_cannot_exceed_project_ceiling(tmp_path):
     with pytest.raises(SystemExit):
         main(['run','--mode','live','--approve-paid','--budget','6','--input-price','0','--cached-input-price','0','--output-price','0','--count-request-max','0','--output',str(tmp_path/'out'),str(tmp_path/'test.jsonl')])
     assert not (tmp_path/'out').exists()
+
+
+def test_openai_counting_defaults_to_free_for_offline_estimate(capsys):
+    from evaluation.__main__ import main
+    assert main(['run', '--input-price', '.75', '--cached-input-price', '.075',
+                 '--output-price', '4.50', 'scenarios/custom/06_unknown.jsonl']) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload['estimate']['estimated_maximum'] != 'unknown: pricing bounds not provided'
+
+
+def test_scenario_plan_counts_calls():
+    from evaluation.plan import scenario_plan
+    plan = scenario_plan('scenarios/custom/06_unknown.jsonl')
+    assert (plan['turns'], plan['probes']) == (1, 1)
+    assert (plan['baseline_generation'], plan['proposed_generation'], plan['judge_max']) == (1, 1, 2)
+    assert Decimal(plan['expected_usd']) < Decimal(plan['maximum_usd'])
