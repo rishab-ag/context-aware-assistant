@@ -1,0 +1,23 @@
+# Decision log (initial; implementation pending)
+
+## Diagnosis
+
+Pilot's current session-only context loses information between sessions. Unselective history can crowd out relevant facts, increase cost, mix accounts and leave an LLM to invent missing details. These are reported user problems, not measured results for this design.
+
+## Decisions and hypotheses
+
+- Use SQLite under `data_dir` for local durable state; original conversation turns remain evidence. Persist on each turn so closing a session is not required for durability. Actual retention and deletion rules remain open.
+- Plan versioned structured facts linked to source turns, account-scoped SQL and FTS5/BM25 retrieval, plus recent conversation. This is a hypothesis about improved recall and cost; evaluation must test it. Corrections should retain prior versions rather than overwrite evidence.
+- Keep business time supplied by the harness; scope sessions by user and all retrieval by user. Account identity and ambiguity require explicit handling rather than guessing.
+- Use a configurable model and API-key environment variable, and enforce the 8,000-token limit for every reply call. Count helper usage and costs separately. The provider and reliable token-counting method are open.
+- Keep deterministic orchestration; use an LLM for structured extraction and grounded generation. The LLM output needs validation; failure must not manufacture facts.
+
+## Alternatives
+
+Session-only or cross-session recency alone is simpler, but can bury old important facts; cross-session recency remains the required baseline. Full historical context increases cost and eventually exceeds the cap. A vector store could support semantic recall, but introduces complexity and operational choices before lexical and structured retrieval have been evaluated. Sources and empirical comparisons remain to be added when these alternatives are studied.
+
+## Assumptions and trade-offs
+
+Assume the manager supplies account identity in messages or follow-ups: otherwise the system should seek clarification or limit retrieval. If this is false, stronger entity resolution and an explicit account selection mechanism will be needed. Assume a single local process initially; if concurrent writers are expected, transactional coordination and load testing will be needed. Treat account facts as potentially changing: version them with provenance, and resolve conflicting or uncertain facts conservatively. If the product requires different retention or deletion policies, revise storage accordingly.
+
+At 15 accounts over six months, retrieval relevance and growing evidence/context are likely to constrain quality before SQLite storage capacity; this is unverified. Measure recall, latency, database size and context consumption before scaling indexes or retrieval. The midday update and its effect are unknown; incorporate and record it when supplied.
