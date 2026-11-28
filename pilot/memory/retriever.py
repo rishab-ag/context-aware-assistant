@@ -73,6 +73,9 @@ class Evidence(BaseModel):
     retrieval_method: Literal["structured", "fts_memory", "fts_message", "recent_context"]
     ranking: Ranking
     role: str | None = None
+    memory_type: str | None = None
+    stakeholder_id: str | None = None
+    event_status: str | None = None
 
 
 class RetrievalResult(BaseModel):
@@ -238,7 +241,7 @@ class MemoryRetriever:
                 pref = wants_preferences and m["scope"] == "durable" and m["memory_type"] in ("account_preference", "stakeholder_preference")
                 quality = "disputed" if lifecycle == "disputed" or m["assertion_status"] == "disputed" else "model_confirmed_unverified" if m["assertion_status"] == "confirmed" else m["assertion_status"]
                 text = f'{m["subject"]}: {m["attribute"]} = {m["value"]}'
-                e = Evidence(evidence_id=m["memory_id"],account_id=account.account_id,text=text,sources=tuple(sources),timestamp=datetime.fromisoformat(m["recorded_at"]),valid_from=datetime.fromisoformat(m["valid_from"]) if m["valid_from"] else None,valid_to=datetime.fromisoformat(valid_to) if valid_to else None,assertion_status=m["assertion_status"],lifecycle=lifecycle,scope=m["scope"],applicability=applicability,retrieval_method="fts_memory" if m["memory_type"] == "event" else "structured",ranking=Ranking(lexical_match=relevant,preference_for_intent=pref,stakeholder_match=stakeholder_match,evidence_quality=quality,bm25=None))
+                e = Evidence(evidence_id=m["memory_id"],account_id=account.account_id,text=text,sources=tuple(sources),timestamp=datetime.fromisoformat(m["recorded_at"]),valid_from=datetime.fromisoformat(m["valid_from"]) if m["valid_from"] else None,valid_to=datetime.fromisoformat(valid_to) if valid_to else None,assertion_status=m["assertion_status"],lifecycle=lifecycle,scope=m["scope"],applicability=applicability,retrieval_method="fts_memory" if m["memory_type"] == "event" else "structured",ranking=Ranking(lexical_match=relevant,preference_for_intent=pref,stakeholder_match=stakeholder_match,evidence_quality=quality,bm25=None),memory_type=m["memory_type"],stakeholder_id=m["stakeholder_id"],event_status=m["event_status"])
                 records.append((e, " ".join((m["subject"],m["attribute"],m["value"],*(source.quote for source in sources)))))
         for row in message_rows:
             for aid, passage in _passages(row["content"], accounts, allowed):

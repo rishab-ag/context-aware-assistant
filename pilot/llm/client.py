@@ -166,12 +166,19 @@ class ResponsesClient:
         self.telemetry.record(Operation(self.config.model, "token_counting", count, None, None, time.monotonic() - started, True, None, retries, "preflight"))
         return count
 
-    def _generate(self, instructions: str, messages: list[dict[str, str]], purpose: str, schema: type[BaseModel] | None) -> tuple[Result, BaseModel | None]:
+    def _text_request(self, instructions: str, messages: list[dict[str, str]]) -> dict[str, Any]:
         if not isinstance(instructions, str) or not isinstance(messages, list) or not messages:
             raise ConfigurationError("instructions and non-empty messages are required")
         if any(not isinstance(m, dict) or set(m) != {"role", "content"} or m["role"] not in ("user", "assistant", "system", "developer") or not isinstance(m["content"], str) for m in messages):
             raise ConfigurationError("Each message requires a supported role and text content")
-        request: dict[str, Any] = {"model": self.config.model, "instructions": instructions, "input": deepcopy(messages), "truncation": "disabled"}
+        return {"model": self.config.model, "instructions": instructions, "input": deepcopy(messages), "truncation": "disabled"}
+
+    def count_text_input(self, instructions: str, messages: list[dict[str, str]]) -> int:
+        """Count exactly the input-bearing fields used by text generation."""
+        return self._preflight(self._text_request(instructions, messages))
+
+    def _generate(self, instructions: str, messages: list[dict[str, str]], purpose: str, schema: type[BaseModel] | None) -> tuple[Result, BaseModel | None]:
+        request = self._text_request(instructions, messages)
         if schema is not None:
             if not isinstance(schema, type) or not issubclass(schema, BaseModel):
                 raise ConfigurationError("schema must be a Pydantic model")
