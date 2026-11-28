@@ -1,6 +1,6 @@
 # Pilot memory foundation
 
-Pilot is an account manager assistant intended to recall account-specific history across sessions while grounding answers in evidence. SQLite persistence, session lifecycle and a standalone OpenAI Responses client are implemented. `chat()` raises `NotImplementedError`; a standalone extraction candidate pipeline exists, but durable memory mutation, retrieval, context construction and evaluation are not implemented.
+Pilot is an account manager assistant intended to recall account-specific history across sessions while grounding answers in evidence. SQLite persistence, session lifecycle and a standalone OpenAI Responses client are implemented. `chat()` raises `NotImplementedError`; a standalone extraction and transactional memory pipeline exists, but retrieval ranking, context construction and evaluation are not implemented.
 
 ## Setup
 
@@ -22,6 +22,10 @@ The optional paid live test requires explicit opt-in: `PILOT_LIVE_TEST=1 PILOT_L
 
 ## Extraction candidates
 
-`MemoryExtractor(store, client).extract(user_id, message_id, accounts)` reads an existing user message and bounded same-session context, then returns validated but unverified candidates. Account objects are trusted caller-supplied, user-tagged snapshots; no identity database exists yet. Quotes are checked against the original message, but that does not prove their meaning supports a candidate. No memories are persisted. See [architecture](docs/architecture.md) for ambiguity, time and trust limitations.
+`MemoryExtractor(store, client).extract(user_id, message_id, accounts)` reads an existing user message and bounded same-session context, then returns validated but unverified candidates. Account objects are trusted caller-supplied, user-tagged snapshots; no identity database exists yet. Quotes are checked against the original message, but that does not prove their meaning supports a candidate. The separate memory manager can persist evidence-linked candidates; these remain unverified model proposals. See [architecture](docs/architecture.md) for ambiguity, time and trust limitations.
 
 The optional paid extraction test runs only when `PILOT_LIVE_EXTRACTION=1`, `PILOT_LIVE_MODEL` and `OPENAI_API_KEY` are set; it has not been run.
+
+## Memory management
+
+`MemoryManager(store).extract_and_process(user_id, message_id, extractor)` loads persisted user-owned identity snapshots, runs extraction and atomically applies its candidates. `process` accepts an already-produced `ExtractionResult`; `as_of` reads account-scoped memories at a supplied timestamp. Exact-match validation and correction cues are conservative heuristics, not semantic verification. The manager never invokes `Assistant.chat()` or retrieval ranking.
