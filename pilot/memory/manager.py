@@ -161,7 +161,16 @@ class MemoryManager:
             person = conn.execute("SELECT stakeholder_id FROM stakeholders WHERE user_id = ? AND account_id = ? AND name_key = ?", (user_id, account_id, _key(c.subject))).fetchone()
             person_id = person[0] if person else None
         if c.memory_type == "stakeholder_preference" and person_id is None:
-            return Decision("IGNORE", "Stakeholder preference requires a known stakeholder in this account", None)
+            # Discover a person only from an explicit account/contact relationship
+            # in the same original quotation; never infer from adjacency alone.
+            account = next((a for a in account_snapshots if a.account_id == account_id), None)
+            name = c.subject.strip()
+            relationship = re.search(r"\b(?:contact|stakeholder|representative|manager|owner)\s+" + re.escape(name) + r"(?!\w)", quote, re.IGNORECASE)
+            owned = account and any(_contains(quote, n) for n in (account.name, *account.aliases))
+            if not (c.assertion_status == "confirmed" and owned and relationship and _contains(quote, name) and len(named) == 1):
+                return Decision("IGNORE", "Stakeholder preference requires explicit account/contact evidence", None)
+            person_id = uuid4().hex
+            conn.execute("INSERT INTO stakeholders(user_id, account_id, stakeholder_id, name, name_key, source_message_id, quote) VALUES (?, ?, ?, ?, ?, ?, ?)", (user_id, account_id, person_id, name, _key(name), source["message_id"], quote))
         if c.cancel_effective_at is not None:
             stamp = c.cancel_effective_at.isoformat()
             utc_z = stamp[:-6] + "Z" if stamp.endswith("+00:00") else stamp

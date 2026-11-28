@@ -19,7 +19,7 @@ def estimate(scenarios, systems, *, input_rate, output_rate, count_cost, cached_
             for e in s['events']:
                 if e['type'] not in ('msg','probe'): continue
                 if system == 'proposed':
-                    counts += 7  # current + one recovery helper, four builder counts, generation preflight
+                    counts += 8  # two helpers, full-history check, four builder counts, generation preflight
                     models += 3  # two helpers and response
                 else:
                     counts += 3 + math.ceil(math.log2(2 * prior + 2))

@@ -10,6 +10,8 @@ from hashlib import sha256
 from dataclasses import asdict
 
 from pilot.context.builder import ContextBuilder
+from pilot.context.history import INSTRUCTIONS as HISTORY_INSTRUCTIONS, full_history_content
+from pilot.llm.client import MAX_REPLY_INPUT_TOKENS
 from pilot.config import parse_config, environment_config
 from pilot.llm.client import ResponsesClient, InvalidResponseError
 from pilot.memory.extractor import ExtractionError
@@ -108,6 +110,25 @@ class Assistant:
             except (InvalidResponseError, ExtractionError) as exc:
                 self._diagnose("extraction_failed", message_id=message_id, error=type(exc).__name__)
                 extraction = None
+            history = [m for m in self._store.recent_history(user_id, 2**63 - 1)
+                       if m.message_id < message_id and _timestamp(m.timestamp) <= stamp]
+            payload = full_history_content(message, history)
+            complete = [{"role": "user", "content": payload}]
+            full_count = client.count_text_input(HISTORY_INSTRUCTIONS, complete)
+            if full_count <= MAX_REPLY_INPUT_TOKENS:
+                self._last_full_history = [m.content for m in reversed(history) if m.role == "user"]
+                self._last_retrieval = None
+                request = {"model": client.config.model, "instructions": HISTORY_INSTRUCTIONS, "input": complete,
+                           "truncation": "disabled", "max_output_tokens": client.config.max_output_tokens, "store": False}
+                fingerprint = sha256(json.dumps(request, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
+                self._diagnose("context_mode", mode="full_history", reason="complete_history_fits", input_tokens=full_count,
+                               history_message_ids=[m.message_id for m in reversed(history)], request_sha256=fingerprint)
+                response = client.generate_text(HISTORY_INSTRUCTIONS, complete)
+                self._store.add_message(user_id, session_id, "assistant", response.text, ts, processing_status="processed")
+                success = True
+                return Reply(response.text, response.input_tokens)
+            self._last_full_history = None
+            self._diagnose("context_mode", mode="retrieval", reason="complete_history_exceeds_limit", input_tokens=full_count)
             accounts = self._identities_at(user_id, ts)
             analysis = extraction.analysis if extraction else None
             references = [ref for ref in (analysis.account_references if analysis else []) if ref and _contains(message, ref)]

@@ -26,6 +26,7 @@ def fact(quote, *, account="Acme", subject="Acme", attribute="status", value="ac
 
 class Provider:
     def __init__(self):
+        self.force_retrieval = True
         self.extractions = []
         self.generations = []
         self.requests = []
@@ -33,6 +34,9 @@ class Provider:
         self.responses = NS(input_tokens=NS(count=Mock(side_effect=self.count)), create=Mock(side_effect=self.create))
 
     def count(self, **kwargs):
+        from pilot.context.history import INSTRUCTIONS as HISTORY_INSTRUCTIONS
+        if self.force_retrieval and kwargs.get("instructions") == HISTORY_INSTRUCTIONS:
+            return NS(input_tokens=8001)
         return NS(input_tokens=self.counts.pop(0) if self.counts else 100)
 
     def create(self, **kwargs):
@@ -351,3 +355,47 @@ def test_known_alias_recovers_raw_history_under_canonical_name(env):
     p.add(['AC'], intent='question',topics=['meeting'])
     a.chat('u','s','When is the AC meeting?',T+timedelta(seconds=2))
     assert any('April 20' in e['content'] for e in generation_context(p)['evidence'])
+
+
+def test_full_history_mode_preserves_scope_chronology_and_no_memory_duplication(env):
+    make, p, _ = env; p.force_retrieval = False
+    a=make(); a.start_session('u','one',T); a.start_session('v','one',T)
+    p.add(); a.chat('u','one','Acme note is public.',T)
+    p.add(); a.chat('v','one','Acme secret is private.',T)
+    a=make(); a.start_session('u','two',T+timedelta(days=1))
+    p.add([],intent='question'); a.chat('u','two','What is the Acme note?',T+timedelta(days=1))
+    ctx=generation_context(p)
+    assert ctx['current_user_message']=='What is the Acme note?'
+    assert [x['role'] for x in ctx['history']]==['user','assistant']
+    assert ctx['history'][0]['content']=='Acme note is public.'
+    assert 'private' not in json.dumps(ctx) and 'evidence' not in ctx
+
+
+def test_mode_switch_and_diagnostic_reason(env):
+    make, p, path=env; p.force_retrieval=False
+    a=Assistant(str(path),{'model':'mock','api_key_env':'KEY','max_retries':0,'synthetic_diagnostics':True})
+    a.start_session('u','s',T); p.add(); a.chat('u','s','Cedar meeting is April 20.',T)
+    p.force_retrieval=True; p.add([],intent='question',topics=['meeting'])
+    a.chat('u','s','When is the Cedar meeting?',T+timedelta(seconds=1))
+    assert any('April 20' in e['content'] for e in generation_context(p)['evidence'])
+    entries=[json.loads(line) for line in (path/'synthetic-diagnostics.jsonl').read_text().splitlines()]
+    assert [(x['mode'],x['reason']) for x in entries if x['event']=='context_mode']==[('full_history','complete_history_fits'),('retrieval','complete_history_exceeds_limit')]
+
+
+def test_full_history_provider_boundary_is_inclusive(env):
+    make,p,_=env; p.force_retrieval=False
+    a=make();a.start_session('u','s',T)
+    p.add();p.counts=[100,8000,8000]
+    a.chat('u','s','Hello.',T)
+    assert 'history' in generation_context(p)
+
+
+def test_new_stakeholder_preference_from_explicit_contact_statement(env):
+    make,p,_=env;a=make();a.start_session('u','s',T)
+    text='Acme contact Ana prefers one-page proposals.'
+    p.add(['Acme'],memories=[fact(text,subject='Ana',attribute='format',value='one-page',kind='stakeholder_preference')])
+    a.chat('u','s',text,T)
+    identities=a._memory.identities('u')
+    assert len(identities)==1 and [x.name for x in identities[0].stakeholders]==['Ana']
+    with sqlite3.connect(a._store.path) as db:
+        assert db.execute('select count(*) from memories where memory_type=?',('stakeholder_preference',)).fetchone()[0]==1

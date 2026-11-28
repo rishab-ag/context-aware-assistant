@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 from pilot.llm.client import LLMConfig, Pricing, ResponsesClient
 from evaluation.budget import BudgetError, SpendingGuard, amount
 from evaluation.estimate import estimate
-from evaluation.judge import Judge
+from evaluation.judge import Judge, JUDGE_RUBRIC_VERSION
 from evaluation.mock import client_factory, mock_assistants
 from evaluation.report import generate
 from evaluation.runner import run
@@ -70,7 +70,7 @@ def main(argv=None):
     pricing = Pricing(args.input_price, args.cached_input_price, args.output_price) if cost else None
     llm_config = LLMConfig(args.model, args.api_key_env, max_output_tokens=args.max_output, max_retries=args.max_retries, pricing=pricing)
     config = {'synthetic_diagnostics': args.synthetic_diagnostics, 'model': args.model, 'api_key_env': args.api_key_env, 'max_output_tokens': args.max_output, 'max_retries': args.max_retries, 'pricing': pricing}
-    manifest = {'synthetic_diagnostics': args.synthetic_diagnostics, 'implementation_version': IMPLEMENTATION_VERSION, 'source_sha256': source_fingerprint(), 'mode': args.mode, 'systems': systems, 'model': args.model, 'api_key_env': args.api_key_env,
+    manifest = {'judge_rubric_version': JUDGE_RUBRIC_VERSION, 'synthetic_diagnostics': args.synthetic_diagnostics, 'implementation_version': IMPLEMENTATION_VERSION, 'source_sha256': source_fingerprint(), 'mode': args.mode, 'systems': systems, 'model': args.model, 'api_key_env': args.api_key_env,
                 'max_output_tokens': args.max_output, 'max_input_tokens': args.max_input, 'input_margin': args.input_margin,
                 'max_retries': args.max_retries, 'pricing': {'input': args.input_price, 'cached_input': args.cached_input_price, 'output': args.output_price, 'count_request_max': args.count_request_max},
                 'budget': args.budget, 'estimate': cost, 'seed': None, 'scenarios': [{'name': s['name'], 'sha256': s['sha256']} for s in scenarios]}
