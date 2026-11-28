@@ -79,6 +79,7 @@ class Evidence(BaseModel):
 
 
 class RetrievalResult(BaseModel):
+    user_id: str = Field(min_length=1)
     status: Literal["ok", "no_evidence", "ambiguous", "unresolved", "unknown_account", "unknown_stakeholder"]
     evidence: tuple[Evidence, ...] = ()
     note: str
@@ -155,21 +156,21 @@ class MemoryRetriever:
 
     def retrieve(self, request: RetrievalRequest) -> RetrievalResult:
         if request.entity_status != "resolved" or not request.account_ids:
-            return RetrievalResult(status="ambiguous" if request.entity_status == "ambiguous" else "unresolved", note="Account resolution is required")
+            return RetrievalResult(user_id=request.user_id, status="ambiguous" if request.entity_status == "ambiguous" else "unresolved", note="Account resolution is required")
         instant = _timestamp(request.as_of)
         with self.store._connection() as conn:
             accounts = self._identities(conn, request.user_id, instant)
             by_id = {a.account_id: a for a in accounts}
             if any(a not in by_id for a in request.account_ids):
-                return RetrievalResult(status="unknown_account", note="An account is unknown or unavailable at the requested time")
+                return RetrievalResult(user_id=request.user_id, status="unknown_account", note="An account is unknown or unavailable at the requested time")
             selected = tuple(by_id[i] for i in request.account_ids)
             allowed = set(request.account_ids)
             query_mentions = _mentioned(request.query, accounts)
             if any(a.account_id not in allowed for a in query_mentions):
-                return RetrievalResult(status="ambiguous", note="Query names an account outside the resolved selection")
+                return RetrievalResult(user_id=request.user_id, status="ambiguous", note="Query names an account outside the resolved selection")
             known_people = {p.stakeholder_id for a in selected for p in a.stakeholders}
             if not set(request.stakeholder_ids).issubset(known_people):
-                return RetrievalResult(status="unknown_stakeholder", note="Stakeholder is not available in the selected accounts")
+                return RetrievalResult(user_id=request.user_id, status="unknown_stakeholder", note="Stakeholder is not available in the selected accounts")
             terms = _terms(request, selected)
             match = _match_query(terms)
             names = " ".join(p.name for a in selected for p in a.stakeholders if p.stakeholder_id in request.stakeholder_ids)
@@ -291,4 +292,4 @@ class MemoryRetriever:
                     output.append(Evidence(evidence_id=str(row["message_id"]),account_id=aid,text=passage,sources=(Source(message_id=row["message_id"],quote=passage,timestamp=timestamp),),timestamp=timestamp,valid_from=None,valid_to=None,assertion_status="conversation_only",lifecycle="unknown",scope="unknown",applicability="context_only",retrieval_method="recent_context",ranking=Ranking(lexical_match=False,preference_for_intent=False,stakeholder_match=False,evidence_quality="context_only",bm25=None),role=row["role"]))
         result = tuple(output[:req.limit])
         matched = any(e.retrieval_method != "recent_context" for e in result)
-        return RetrievalResult(status="ok" if matched else "no_evidence", evidence=result, note="Evidence is not proof of an answer" if matched else "No matching scoped evidence; any recent messages are context only")
+        return RetrievalResult(user_id=req.user_id, status="ok" if matched else "no_evidence", evidence=result, note="Evidence is not proof of an answer" if matched else "No matching scoped evidence; any recent messages are context only")

@@ -1,12 +1,12 @@
 # Pilot memory foundation
 
-Pilot is an account manager assistant intended to recall account-specific history across sessions while grounding answers in evidence. SQLite persistence, session lifecycle and a standalone OpenAI Responses client are implemented. `chat()` raises `NotImplementedError`; a standalone extraction and transactional memory pipeline exists, and account-aware local retrieval exist; context construction and evaluation are not implemented.
+Pilot is an account manager assistant intended to recall account-specific history across sessions while grounding answers in evidence. SQLite persistence, memory extraction, account-aware retrieval, context construction and the `Assistant.chat()` workflow are implemented. Evaluation and the required baseline remain future work.
 
 ## Setup
 
 Python 3.11 or later is required. Install runtime requirements with `pip install -r requirements.txt`. Copy `.env.example` to `.env` and provide `OPENAI_API_KEY` and `PILOT_MODEL` (the existing `PILOT_LIVE_MODEL` name is also accepted). Run `python -m pilot.runtime` to load the file and initialize the SQLite databases without a model call; this explicit initializer uses `data/` by default or `PILOT_DATA_DIR` when provided. Existing process environment values take precedence. The required `Assistant(data_dir, config)` interface still accepts the caller’s explicit directory. To run tests, install pytest separately (`python -m pip install pytest`), then run `python -m pytest`.
 
-The future harness supplies `config` with `model` (provider model name) and `api_key_env` (the name of the environment variable containing the API key). Neither is read during import. The standalone client uses OpenAI; `Assistant.chat()` is not yet connected to it. Never commit credentials.
+The harness supplies `config` with `model` (provider model name) and `api_key_env` (the name of the environment variable containing the API key). With `config=None`, the assistant loads those settings from the single `.env` file on the first chat. The assistant uses OpenAI and chat requests incur provider charges. Never commit credentials. For optional manual use, `python -m pilot.runtime --chat` starts a session after configuration; each entered message makes model requests.
 
 The supplied sample scenario files and the midday update were not provided with the assignment text used here. Running scenarios, evaluation, and reporting API spend are later-phase deliverables; the two explicitly approved `gpt-5.4-mini` live checks subsequently passed; see [live validation](docs/live-validation.md). See [architecture](docs/architecture.md) and [decisions](DECISIONS.md).
 
@@ -32,7 +32,7 @@ The optional paid extraction test runs only when `PILOT_LIVE_EXTRACTION=1`, `PIL
 
 ## Docker
 
-Docker and Docker Compose are the only host dependencies for container execution. The single Python 3.12 container has no server or published port. The `pilot-data` named volume is mounted at `/data`; pass `/data` or a subdirectory as `data_dir` when constructing `Assistant`, `MemoryStore` or `ResponsesClient`. There is no automatic `data_dir` environment setting. New named volumes inherit the image's non-root ownership; an existing volume or bind mount must be writable by UID/GID 10001.
+Docker and Docker Compose are the only host dependencies for container execution. The single Python 3.12 container has no server or published port. The `pilot-data` named volume is mounted at `/data`; pass `/data` or a subdirectory as `data_dir` when constructing `Assistant`, `MemoryStore` or `ResponsesClient`. The runtime defaults to `/data` in Compose, configurable with `PILOT_DATA_DIR`. New named volumes inherit the image's non-root ownership; an existing volume or bind mount must be writable by UID/GID 10001.
 
 ```sh
 # Build the pinned image and dependencies.
@@ -41,8 +41,8 @@ docker compose build
 # Run deterministic tests without credentials (the default command).
 docker compose run --rm -e OPENAI_API_KEY= -e PILOT_LIVE_MODEL= app
 
-# Start an interactive shell; exit when finished.
-docker compose run --rm app sh
+# Start the optional paid interactive chat after explicit approval.
+docker compose run --rm app python -m pilot.runtime --chat
 
 # Run an arbitrary module.
 docker compose run --rm app python -m unittest discover -s tests -p test_store.py
@@ -65,3 +65,9 @@ Paid calls require explicit approval. Use mocked tests by default and follow the
 ## Account-aware retrieval
 
 `MemoryRetriever(store).retrieve(request)` accepts a validated `RetrievalRequest` with caller-resolved, user-owned account IDs and a supplied `as_of` timestamp. It returns scoped evidence and an explicit status; it makes no model calls. See [architecture](docs/architecture.md) for query fields, provenance, ranking and limitations. `PYTHONPATH=. python benchmarks/retrieval.py` runs the local synthetic benchmark without API access.
+
+## Assistant workflow and failure behavior
+
+`Assistant(data_dir, config)` initializes local state, and `start_session`, `chat`, and `end_session` implement the assignment interface. Configure optional client settings through `config`: `max_output_tokens`, `timeout_seconds`, `max_retries`, `backoff_seconds`, and `pricing` (a mapping containing `input`, `cached_input`, `output`). `chat()` commits the user message before making provider requests; it rejects messages before the session start or after the session ends. An abandoned open session does not lose committed messages. Each turn normally makes one structured extraction/query-analysis call and one reply call, plus three provider token-count requests (one for extraction, one for context selection, one immediately before reply); bounded context reductions or retries can add requests.
+
+Errors propagate instead of fabricating answers. A failed extraction leaves the original message pending; a later chat automatically retries at most one older pending message per turn and at most twice for each message. Exhausted pending messages remain stored for inspection. Generation errors leave committed memories intact and do not store assistant output. All chat timing and model telemetry is stored under `data_dir` without prompt content; provider-reported reply input tokens are returned to the caller. Tests use mocked provider responses and do not establish answer quality. No Phase 8 live calls were made.

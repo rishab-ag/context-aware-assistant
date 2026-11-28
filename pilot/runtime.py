@@ -41,5 +41,35 @@ def initialize_runtime(env_file: str | Path = ".env", *, data_dir: str | Path | 
 
 
 if __name__ == "__main__":
+    import argparse
+    from dataclasses import asdict
+    from datetime import datetime, timezone
+    from uuid import uuid4
+
+    parser = argparse.ArgumentParser(description="Initialize Pilot or start an optional manual session")
+    parser.add_argument("--chat", action="store_true", help="Start an interactive session (makes paid model requests)")
+    args = parser.parse_args()
     runtime = initialize_runtime()
-    print(f"Pilot initialized: model={runtime.llm.config.model}; data_dir={runtime.data_dir}")
+    if not args.chat:
+        print(f"Pilot initialized: model={runtime.llm.config.model}; data_dir={runtime.data_dir}")
+    else:
+        from pilot.assistant import Assistant
+        assistant = Assistant(str(runtime.data_dir), asdict(runtime.llm.config))
+        user, session = "manual", uuid4().hex
+        assistant.start_session(user, session, datetime.now(timezone.utc))
+        print("Enter a message, or /quit to finish.")
+        while True:
+            try:
+                message = input("> ")
+            except EOFError:
+                break
+            if message.strip() == "/quit":
+                break
+            if not message.strip():
+                continue
+            try:
+                reply = assistant.chat(user, session, message, datetime.now(timezone.utc))
+                print(f"{reply.text}\n[input tokens: {reply.input_tokens}]")
+            except Exception as exc:
+                print(f"Request failed ({type(exc).__name__}); the user message may have been saved.")
+        assistant.end_session(user, session, datetime.now(timezone.utc))

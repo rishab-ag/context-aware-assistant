@@ -155,5 +155,5 @@ class MemoryStore:
         if limit < 0:
             raise ValueError("limit must be non-negative")
         with self._connection() as conn:
-            rows = conn.execute("SELECT * FROM messages WHERE user_id = ? AND session_id = ? AND message_id < ? ORDER BY message_id DESC LIMIT ?", (user_id, session_id, before_id, limit)).fetchall()
+            rows = conn.execute("SELECT * FROM messages WHERE user_id = ? AND session_id = ? AND message_id < ? AND timestamp <= (SELECT timestamp FROM messages WHERE user_id = ? AND message_id = ?) ORDER BY message_id DESC LIMIT ?", (user_id, session_id, before_id, user_id, before_id, limit)).fetchall()
             return self._messages(list(reversed(rows)))

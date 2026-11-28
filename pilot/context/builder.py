@@ -78,10 +78,10 @@ _ORDER = {"preference": 0, "fact": 1, "history": 2, "continuity": 3, "supporting
 
 class ContextBuilder:
     """Build from a caller's user-scoped retrieval result; never performs generation."""
-    def __init__(self, client: ResponsesClient, *, estimator: Callable[[str], int] = _estimate, max_counts: int = 4) -> None:
+    def __init__(self, client: ResponsesClient, *, estimator: Callable[[str], int] = _estimate, max_counts: int = 4, verify: Callable | None = None) -> None:
         if type(max_counts) is not int or not 2 <= max_counts <= 10:
             raise ValueError("max_counts must be between 2 and 10")
-        self.client, self.estimator, self.max_counts = client, estimator, max_counts
+        self.client, self.estimator, self.max_counts, self.verify = client, estimator, max_counts, verify
 
     def build(self, *, user_id: str, message: str, timestamp: datetime,
               accounts: tuple[Account, ...], stakeholder_ids: tuple[str, ...] = (),
@@ -90,6 +90,11 @@ class ContextBuilder:
             raise ValueError("user_id, message and supplied timestamp are required")
         if any(a.user_id != user_id for a in accounts) or len({a.account_id for a in accounts}) != len(accounts):
             raise ValueError("Accounts must belong to the requested user and be unique")
+        if retrieval.user_id != user_id:
+            raise ValueError("Retrieval result belongs to another user")
+        if self.verify is None:
+            raise ValueError("A persisted ownership verifier is required")
+        self.verify(user_id, accounts, retrieval)
         people = {p.stakeholder_id for a in accounts for p in a.stakeholders}
         if not set(stakeholder_ids).issubset(people):
             raise ValueError("Stakeholder is not in the resolved accounts")

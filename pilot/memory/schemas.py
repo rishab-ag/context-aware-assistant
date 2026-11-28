@@ -44,7 +44,16 @@ class ProposedMemory(StrictModel):
         return value
 
 
+class QueryAnalysis(StrictModel):
+    account_references: list[str] = Field(max_length=15)
+    intent: Literal["statement", "question", "mixed", "follow_up", "draft", "recommendation", "comparison", "other"]
+    topics: list[str] = Field(max_length=20)
+    historical: bool
+    temporary_scope: str | None
+
+
 class ExtractionResponse(StrictModel):
+    analysis: QueryAnalysis | None = None
     memories: list[ProposedMemory] = Field(max_length=100)
 
 
@@ -77,5 +86,6 @@ class Rejection(StrictModel):
 
 
 class ExtractionResult(StrictModel):
+    analysis: QueryAnalysis | None = None
     candidates: tuple[MemoryCandidate, ...]
     rejected: tuple[Rejection, ...]

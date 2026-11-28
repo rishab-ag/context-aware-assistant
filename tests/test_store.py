@@ -98,7 +98,7 @@ class StorageTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             a.start_session("u", "s", T)
         self.assertEqual(self.store.session_history("u", "s")[0].content, "saved")
-        with self.assertRaises(NotImplementedError):
+        with self.assertRaises(ValueError):
             a.chat("u", "s", "x", T)
 
     def test_injection_is_literal(self):

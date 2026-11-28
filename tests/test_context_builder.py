@@ -30,7 +30,7 @@ def evidence(number=1, **kwargs):
 def setup(count=100, estimator=None, max_counts=4):
     counter = Mock(side_effect=count if isinstance(count, (list, Exception)) else None, return_value=count)
     client = NS(config=NS(model="mock", max_output_tokens=128), count_text_input=counter)
-    args = {"max_counts": max_counts}
+    args = {"max_counts": max_counts, "verify": lambda *args: None}
     if estimator is not None:
         args["estimator"] = estimator
     return ContextBuilder(client, **args), counter
@@ -38,7 +38,7 @@ def setup(count=100, estimator=None, max_counts=4):
 
 def build(builder, items=(), **kw):
     params = dict(user_id="u", message="What happened?", timestamp=NOW, accounts=(ACCOUNT,),
-                  retrieval=RetrievalResult(status="ok", evidence=items, note="ignored"))
+                  retrieval=RetrievalResult(user_id="u", status="ok", evidence=items, note="ignored"))
     params.update(kw)
     return builder.build(**params)
 
@@ -122,7 +122,7 @@ def test_temporary_preferences_are_qualified():
 @pytest.mark.parametrize("status", ["ambiguous", "unresolved", "unknown_account", "unknown_stakeholder"])
 def test_ambiguous_and_unknown_suppress_context(status):
     builder, _ = setup()
-    result = build(builder, retrieval=RetrievalResult(status=status, evidence=(evidence(),), note="private"))
+    result = build(builder, retrieval=RetrievalResult(user_id="u", status=status, evidence=(evidence(),), note="private"))
     assert payload(result)["accounts"] == [] and payload(result)["evidence"] == []
     assert result.diagnostics.decisions[0].reason == "identity_unresolved"
 
@@ -165,7 +165,7 @@ def test_final_generation_rechecks_and_uses_same_fields(tmp_path):
     create = Mock()
     provider = NS(responses=NS(input_tokens=NS(count=count), create=create))
     client = ResponsesClient(str(tmp_path), LLMConfig("mock", "KEY", max_retries=0), client=provider)
-    out = build(ContextBuilder(client), (evidence(),))
+    out = build(ContextBuilder(client, verify=lambda *args: None), (evidence(),))
     with pytest.raises(TokenBudgetError): client.generate_text(out.instructions, out.messages())
     assert not create.called
     for key in ("model", "instructions", "input", "truncation"):

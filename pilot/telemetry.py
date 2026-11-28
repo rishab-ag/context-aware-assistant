@@ -31,6 +31,11 @@ class Telemetry:
                 estimated_cost TEXT, retries INTEGER NOT NULL, usage_source TEXT
             )""")
 
+    def record_chat(self, duration_seconds: float, success: bool) -> None:
+        with sqlite3.connect(self.path, timeout=5) as conn:
+            conn.execute("CREATE TABLE IF NOT EXISTS chat_metrics (id INTEGER PRIMARY KEY, duration_seconds REAL NOT NULL, success INTEGER NOT NULL)")
+            conn.execute("INSERT INTO chat_metrics(duration_seconds, success) VALUES (?, ?)", (duration_seconds, success))
+
     def record(self, operation: Operation) -> None:
         with sqlite3.connect(self.path, timeout=5) as conn:
             conn.execute("INSERT INTO operations (model, purpose, input_tokens, output_tokens, cached_input_tokens, duration_seconds, success, estimated_cost, retries, usage_source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (operation.model, operation.purpose, operation.input_tokens, operation.output_tokens, operation.cached_input_tokens, operation.duration_seconds, operation.success, operation.estimated_cost, operation.retries, operation.usage_source))

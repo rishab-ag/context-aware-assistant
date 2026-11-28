@@ -18,9 +18,11 @@ def test_public_interface_and_imports():
     assert Reply("hello", 2).input_tokens == 2
 
 
-def test_chat_fails_explicitly(tmp_path):
+def test_chat_missing_credentials_preserves_message(tmp_path, monkeypatch):
     assistant = Assistant(str(tmp_path), {"model": "example", "api_key_env": "EXAMPLE_KEY"})
     assistant.start_session("u", "s", datetime.min)
-    with pytest.raises(NotImplementedError):
+    from pilot.llm.client import CredentialsError
+    monkeypatch.delenv("EXAMPLE_KEY", raising=False)
+    with pytest.raises(CredentialsError):
         assistant.chat("u", "s", "hello", datetime.min)
     assistant.end_session("u", "s", datetime.min)
