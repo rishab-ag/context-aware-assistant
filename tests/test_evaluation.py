@@ -248,3 +248,64 @@ def test_estimate_separate_reply_and_helper_output_limits():
     assert result['purpose_bounds']['generation']['attempts'] == 4
     assert result['purpose_bounds']['extraction']['attempts'] == 4
     assert result['purpose_bounds']['evaluation']['attempts'] == 2
+
+
+def test_handled_degradation_metrics_account_failed_extraction_cost():
+    operations = [{'purpose':'extraction','input_tokens':2428,'output_tokens':512,'success':False,'incomplete_reason':'max_output_tokens','estimated_cost':'0.004125','retries':0}]
+    events = [{'status':'degraded','input_tokens':100,'degraded_extractions':[{'reason':'max_output_tokens'}]}]
+    efficiency = summarize([],operations,[],events)['efficiency']
+    assert efficiency['degraded_extraction_calls'] == 1 and efficiency['handled_degradation_events'] == 1
+    assert efficiency['helper_cost']['known_total'] == '0.004125'
+    assert efficiency['degraded_extraction_cost']['known_total'] == '0.004125'
+
+
+def test_replay_continues_after_handled_degradation(tmp_path, monkeypatch):
+    from pilot.assistant import Reply
+    class Fake:
+        def __init__(self, path, config): self._last_degradations = []
+        def start_session(self, *args): pass
+        def end_session(self, *args): pass
+        def chat(self, user, session, text, ts):
+            self._last_degradations = [{'message_id':1,'operation':'extraction','reason':'max_output_tokens'}] if text == 'Acme is active.' else []
+            return Reply('mock', 42)
+    monkeypatch.setitem(__import__('evaluation.runner',fromlist=['SYSTEMS']).SYSTEMS, 'proposed', Fake)
+    result=run([scenario(tmp_path)], ['proposed'], tmp_path/'degraded', CONFIG, lambda p: Judge(client_factory(p,LLMConfig('test','KEY'))), mode='mock')
+    events=result['systems']['proposed']['events']
+    assert result['status']=='complete' and next(e for e in events if e['type']=='msg')['status']=='degraded'
+    assert next(e for e in events if e['type']=='probe')['status']=='ok'
+    assert result['systems']['proposed']['metrics']['efficiency']['handled_degradation_events']==1
+
+
+def test_fatal_provider_error_stops_live_replay_without_retry(tmp_path, monkeypatch):
+    from pilot.llm.client import NetworkError
+    class Fake:
+        def __init__(self, path, config): pass
+        def start_session(self, *args): pass
+        def chat(self, *args): raise NetworkError('provider failure')
+    monkeypatch.setitem(__import__('evaluation.runner',fromlist=['SYSTEMS']).SYSTEMS, 'proposed', Fake)
+    result=run([scenario(tmp_path)], ['proposed'], tmp_path/'fatal', CONFIG, lambda p: Judge(client_factory(p,LLMConfig('test','KEY'))), mode='live', approved=True, guard=lambda p: SpendingGuard(p,'1','0',10,20000))
+    assert result['status']=='failed' and result['failure']['error']=='NetworkError'
+    assert result['failure']['operation']=='assistant_chat' and result['failure']['event']==1
+    assert not any(e['type']=='probe' for e in result['systems']['proposed']['events'])
+
+
+def test_separate_run_comparison_checks_compatibility_and_preserves_inputs(tmp_path):
+    from evaluation.compare_runs import compare, KEYS
+    from evaluation.compatibility import baseline_fingerprint
+    from pilot.version import source_fingerprint
+    baseline=tmp_path/'old'; proposed=tmp_path/'new'; baseline.mkdir(); proposed.mkdir()
+    ref=json.loads((Path('evaluation')/'baseline_136_fingerprint.json').read_text())
+    shared={k:'same' for k in KEYS}; shared.update(mode='live',scenarios=[{'name':'s','sha256':'123'}])
+    bm={**shared,'source_sha256':ref['source_sha256']}
+    pm={**shared,'source_sha256':source_fingerprint(),'baseline_compatibility':baseline_fingerprint()}
+    probe={'scenario':'s','event':2,'status':'completed','passed':False}
+    event={'status':'ok','event':2,'type':'probe'}
+    br={'mode':'live','status':'failed','scenarios':shared['scenarios'],'systems':{'baseline':{'probes':[probe],'events':[event],'metrics':{}}},'judge_metrics':{}}
+    pr={'mode':'live','status':'complete','scenarios':shared['scenarios'],'systems':{'proposed':{'probes':[probe],'events':[event],'metrics':{}}},'judge_metrics':{}}
+    for d,m,r in ((baseline,bm,br),(proposed,pm,pr)):
+        (d/'manifest.json').write_text(json.dumps(m)); (d/'results.json').write_text(json.dumps(r))
+    original=(baseline/'results.json').read_bytes()
+    report=compare(baseline,proposed,tmp_path/'comparison.json')
+    assert report['baseline']['probes'][0]['passed'] is False and (baseline/'results.json').read_bytes()==original
+    pm['max_output_tokens']=100; (proposed/'manifest.json').write_text(json.dumps(pm))
+    with pytest.raises(ValueError,match='settings differ'): compare(baseline,proposed,tmp_path/'other.json')

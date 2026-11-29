@@ -453,3 +453,50 @@ def test_retrieval_mode_with_another_named_account_remains_excluded(env):
     p.add([], intent='question')
     a.chat('u', 's', 'What did Acme contact Ana do?', T + timedelta(seconds=1))
     assert not generation_context(p)['evidence']
+
+
+def test_output_limited_extraction_deferred_without_retry_and_raw_recalled(env):
+    from pilot.llm.client import IncompleteResponseError
+    make, p, path = env; a = make(); a.start_session('u', 'old', T)
+    text = 'Acme contact Ana prefers a short briefing.'
+    p.extractions.append(IncompleteResponseError('max_output_tokens'))
+    reply = a.chat('u', 'old', text, T)
+    assert reply.input_tokens == 123 and a._last_degradations[0]['reason'] == 'max_output_tokens'
+    assert a._store.unprocessed_messages('u')[0].content == text
+    with sqlite3.connect(path/'pilot.sqlite3') as db:
+        assert db.execute('SELECT attempts,failure_reason FROM extraction_retries').fetchone() == (2,'max_output_tokens')
+        assert db.execute('SELECT count(*) FROM memories').fetchone()[0] == 0
+    a = make(); a.start_session('u', 'new', T + timedelta(days=1))
+    p.add([],intent='question',topics=['briefing'])
+    a.chat('u', 'new', 'What does Acme contact Ana prefer?', T + timedelta(days=1))
+    assert a._last_full_history is None
+    assert any(text in e['content'] for e in generation_context(p)['evidence'])
+    assert len([r for r in p.requests if 'text' in r]) == 2
+    assert a._store.unprocessed_messages('u')[0].content == text
+
+
+def test_non_output_incomplete_extraction_is_fatal(env):
+    from pilot.llm.client import IncompleteResponseError
+    make,p,_ = env; a=make(); a.start_session('u','s',T)
+    p.extractions.append(IncompleteResponseError('content_filter'))
+    with pytest.raises(IncompleteResponseError): a.chat('u','s','Acme is active.',T)
+    assert not [r for r in p.requests if 'text' not in r]
+
+
+def test_incomplete_provider_extraction_cost_and_successful_reply(env):
+    from dataclasses import replace
+    from pilot.llm.client import Pricing
+    make,p,_ = env; a=make(); a.start_session('u','s',T)
+    a._config=replace(a._config,pricing=Pricing('0.75','0.075','4.5'))
+    normal=p.create
+    def create(**kwargs):
+        if 'text' in kwargs:
+            return NS(status='incomplete',incomplete_details=NS(reason='max_output_tokens'),
+                      usage=NS(input_tokens=2428,output_tokens=512,input_tokens_details=NS(cached_tokens=0),output_tokens_details=NS(reasoning_tokens=0)),output=[],output_text='')
+        return normal(**kwargs)
+    p.responses.create.side_effect=create
+    reply=a.chat('u','s','Acme contact Ana prefers a short briefing.',T)
+    extraction=next(x for x in a._telemetry.operations() if x.purpose=='extraction')
+    assert reply.input_tokens==123 and not extraction.success
+    assert extraction.incomplete_reason=='max_output_tokens' and extraction.estimated_cost=='0.004125'
+    assert a._last_degradations[0]['operation']=='extraction'

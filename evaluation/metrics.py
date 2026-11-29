@@ -29,7 +29,9 @@ def summarize(probes, operations, latencies, events=()):
         subset = [o for o in operations if o['purpose'] in purpose]
         vals = [o['estimated_cost'] for o in subset]
         return {'known_total': str(sum((Decimal(v) for v in vals if v is not None), Decimal(0))), 'unknown_operations': sum(v is None for v in vals), 'unknown_retry_attempts': sum(o['retries'] for o in subset)}
-    e = {'reply_input_tokens_average': sum(calls) / len(calls) if calls else None, 'reply_input_tokens_max': max(calls) if calls else None,
+    degraded = [o for o in operations if o['purpose'] == 'extraction' and not o['success'] and o.get('incomplete_reason') == 'max_output_tokens']
+    degraded_cost = {'known_total': str(sum((Decimal(o['estimated_cost']) for o in degraded if o['estimated_cost'] is not None), Decimal(0))), 'unknown_operations': sum(o['estimated_cost'] is None for o in degraded)}
+    e = {'degraded_extraction_cost': degraded_cost, 'reply_input_tokens_average': sum(calls) / len(calls) if calls else None, 'reply_input_tokens_max': max(calls) if calls else None,
          'reply_tokens_sample_size': len(calls), 'generation_input_tokens': sum(o['input_tokens'] or 0 for o in operations if o['purpose'] == 'generation'),
          'generation_output_tokens': sum(o['output_tokens'] or 0 for o in operations if o['purpose'] == 'generation'),
          'helper_input_tokens': sum(o['input_tokens'] or 0 for o in operations if o['purpose'] in ('extraction', 'query_analysis')),
@@ -37,6 +39,8 @@ def summarize(probes, operations, latencies, events=()):
          'unknown_usage_operations': sum((o['input_tokens'] is None or o['output_tokens'] is None) for o in operations if o['purpose'] != 'token_counting'),
          'generation_calls': sum(o['purpose'] == 'generation' for o in operations), 'helper_calls': sum(o['purpose'] in ('extraction', 'query_analysis') for o in operations),
          'token_counting_requests': sum(1 + o['retries'] for o in operations if o['purpose'] == 'token_counting'),
+         'degraded_extraction_calls': sum(o['purpose'] == 'extraction' and not o['success'] and o.get('incomplete_reason') == 'max_output_tokens' for o in operations),
+         'handled_degradation_events': sum(bool(e.get('degraded_extractions')) for e in events),
          'failed_operations': sum(not o['success'] for o in operations), 'retries': sum(o['retries'] for o in operations),
          'generation_cost': costs({'generation'}), 'helper_cost': costs({'extraction', 'query_analysis'}),
          'median_latency_seconds': statistics.median(timings) if timings else None,

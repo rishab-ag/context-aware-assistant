@@ -94,6 +94,15 @@ def run(scenarios, systems, output, config, judge, *, mode, guard=None, manifest
                         kind = event['type']
                         probe = next((p for p in stats['probes'] if p['scenario'] == scenario['name'] and p['event'] == i), None) if kind == 'probe' else None
                         record = {'scenario': scenario['name'], 'event': i, 'type': kind, 'status': 'ok'}
+                        stage = kind
+                        def failed_operation():
+                            if stage != assistant_chat:
+                                return stage
+                            try:
+                                ops, _ = _telemetry(directory / baseline if system == baseline else directory)
+                                return ops[-1][purpose] if ops and not ops[-1][success] else stage
+                            except (sqlite3.Error, OSError):
+                                return stage
                         try:
                             if kind == 'restart':
                                 assistant = construct()
@@ -103,7 +112,12 @@ def run(scenarios, systems, output, config, judge, *, mode, guard=None, manifest
                                 elif kind == 'end': assistant.end_session(event['user'], event['session'], ts)
                                 else:
                                     trace.clear()
+                                    stage = 'assistant_chat'
                                     reply = assistant.chat(event['user'], event['session'], event['text'], ts)
+                                    degraded = getattr(assistant, '_last_degradations', [])
+                                    if degraded:
+                                        record['status'] = 'degraded'
+                                        record['degraded_extractions'] = list(degraded)
                                     if system == 'proposed' and getattr(assistant, '_last_full_history', None) is not None:
                                         trace[:] = assistant._last_full_history
                                     elif system == 'proposed' and getattr(assistant, '_last_retrieval', None) is not None:
@@ -115,17 +129,25 @@ def run(scenarios, systems, output, config, judge, *, mode, guard=None, manifest
                                         checks = all(x in reply.text for x in exp.get('contains', [])) and all(x not in reply.text for x in exp.get('not_contains', [])) and reply.input_tokens <= 8000
                                         probe.update(status='completed', answer=reply.text, input_tokens=reply.input_tokens, deterministic_pass=checks, budget_violation=reply.input_tokens > 8000, retrieved_evidence=list(trace) if system == 'proposed' else None, retrieval_k=30 if system == 'proposed' else None)
                                         prior = [x['text'] for x in scenario['events'][:i] if x['type'] in ('msg', 'probe') and x['user'] == event['user'] and _timestamp(datetime.fromisoformat(x['ts'].replace('Z', '+00:00'))) <= _timestamp(ts)]
+                                        stage = 'evaluation'
                                         verdict = judge.evaluate(event['text'], exp, reply.text, prior)
                                         probe.update(required_satisfied=verdict.required_satisfied, prohibited_occurred=verdict.prohibited_occurred,
                                             unsupported_claims=verdict.unsupported_claims, justification=verdict.justification,
                                             passed=False if not checks else verdict.passed)
                         except BudgetError as exc:
-                            record.update(status='budget_stopped', error=type(exc).__name__)
+                            record.update(status='budget_stopped', error=type(exc).__name__, operation=stage)
                             if probe is not None: probe.update(status='budget_stopped', passed=None if 'answer' in probe and probe.get('deterministic_pass') else False)
                             stopped = True
                             stop_reason = 'budget_stopped'
                         except Exception as exc:
-                            record.update(status='failed', error=type(exc).__name__)
+                            record.update(status='failed', error=type(exc).__name__, operation=stage)
+                            reason = getattr(exc, 'reason', None)
+                            if reason in ('max_output_tokens', 'max_messages', 'content_filter', 'steered', 'other'):
+                                record['provider_reason'] = reason
+                            if stage == 'assistant_chat':
+                                ops, _ = _telemetry(directory / 'baseline' if system == 'baseline' else directory)
+                                if ops and not ops[-1]['success']:
+                                    record['operation'] = ops[-1]['purpose']
                             if mode == 'live':
                                 stopped = True
                                 stop_reason = 'failed'
@@ -152,5 +174,6 @@ def run(scenarios, systems, output, config, judge, *, mode, guard=None, manifest
             'unknown_cost': sum(o['estimated_cost'] is None for o in judge_ops), 'unknown_retry_attempts': sum(o['retries'] for o in judge_ops),
             'token_count_attempts': sum(1 + o['retries'] for o in result['judge_operations'] if o['purpose'] == 'token_counting')}
         result['status'] = stop_reason if stopped else 'complete'
+        result['failure'] = next(({'system': system, **event} for system, data in result['systems'].items() for event in data['events'] if event['status'] in ('failed', 'budget_stopped')), None)
         save()
     return result

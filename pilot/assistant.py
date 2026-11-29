@@ -13,7 +13,7 @@ from pilot.context.builder import ContextBuilder
 from pilot.context.history import INSTRUCTIONS as HISTORY_INSTRUCTIONS, full_history_content
 from pilot.llm.client import MAX_REPLY_INPUT_TOKENS
 from pilot.config import parse_config, environment_config
-from pilot.llm.client import ResponsesClient, InvalidResponseError
+from pilot.llm.client import ResponsesClient, InvalidResponseError, IncompleteResponseError
 from pilot.memory.extractor import ExtractionError
 from pilot.memory.raw import account_names, retrieve_raw
 from pilot.memory.entity_resolver import _contains, _mentioned
@@ -42,6 +42,9 @@ class Assistant:
         self._telemetry = Telemetry(data_dir)
         with self._store._connection() as conn:
             conn.execute("CREATE TABLE IF NOT EXISTS extraction_retries (user_id TEXT NOT NULL, message_id INTEGER NOT NULL, attempts INTEGER NOT NULL, PRIMARY KEY(user_id,message_id), FOREIGN KEY(user_id,message_id) REFERENCES messages(user_id,message_id))")
+            columns = {r[1] for r in conn.execute("PRAGMA table_info(extraction_retries)")}
+            if "failure_reason" not in columns:
+                conn.execute("ALTER TABLE extraction_retries ADD COLUMN failure_reason TEXT")
         self._llm = None
 
     def _client(self):
@@ -75,11 +78,21 @@ class Assistant:
         self._diagnose("extraction", message_id=source.message_id, validated=result.model_dump(mode="json"), decisions=[asdict(d) for d in decisions])
         return result
 
+    def _defer_oversized_extraction(self, user_id, message_id, exc):
+        if exc.reason != "max_output_tokens":
+            raise exc
+        with self._store._connection() as conn:
+            conn.execute("INSERT INTO extraction_retries(user_id,message_id,attempts,failure_reason) VALUES(?,?,2,?) ON CONFLICT(user_id,message_id) DO UPDATE SET attempts=2,failure_reason=excluded.failure_reason", (user_id, message_id, exc.reason))
+        item = {"message_id": message_id, "operation": "extraction", "reason": exc.reason}
+        self._last_degradations.append(item)
+        self._diagnose("extraction_deferred", **item)
+
     def chat(self, user_id: str, session_id: str, message: str, ts: datetime) -> Reply:
         self._validate(user_id, session_id, ts)
         if not isinstance(message, str) or not message.strip():
             raise ValueError("A non-empty message is required")
         started = time.monotonic()
+        self._last_degradations = []
         success = False
         try:
             # Check lifecycle and insert together. No external request precedes this commit.
@@ -102,11 +115,16 @@ class Assistant:
             if row:
                 try:
                     self._process(user_id, self._store.get_message(user_id, row[0]), extractor)
+                except IncompleteResponseError as exc:
+                    self._defer_oversized_extraction(user_id, row[0], exc)
                 except (InvalidResponseError, ExtractionError) as exc:
                     self._diagnose("extraction_failed", message_id=row[0], error=type(exc).__name__)
             source = self._store.get_message(user_id, message_id)
             try:
                 extraction = self._process(user_id, source, extractor)
+            except IncompleteResponseError as exc:
+                self._defer_oversized_extraction(user_id, message_id, exc)
+                extraction = None
             except (InvalidResponseError, ExtractionError) as exc:
                 self._diagnose("extraction_failed", message_id=message_id, error=type(exc).__name__)
                 extraction = None

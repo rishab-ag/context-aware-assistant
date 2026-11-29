@@ -1,0 +1,18 @@
+{
+  "files": {
+    "Dockerfile": "dc613d3dc55b5e7ea80a497033119ebe99e9f940789cef8147377664ae603aeb",
+    "baseline/assistant.py": "2b855a215f8b97d2b89d3af35a849a99948e4a0fd85d8ca392233ce65bc06bb8",
+    "evaluation/budget.py": "daa0510a120ba63819467825332fd3e2a3d0f34930dd8ca6ad5164acd67d37d1",
+    "evaluation/judge.py": "364702c3acec264a4c9f76419e6162ae9d49c2ffe1ae1107533d9383fe66e7ea",
+    "evaluation/scenarios.py": "e035a9244c5f68e7e4c4b6d7d061f7d91dfe987bf3011819cd9c5d60486dc7f2",
+    "pilot.assistant.Reply.ast": "a6cebb585434dddf4d336ea2d6a200829243977c4b6390ba269efa8f2b155d25",
+    "pilot/config.py": "57ad2f48b37051872f13e00a78b7742a1290e712f04b78a179380b27435989a7",
+    "pilot/llm/client.py": "709069bf0a0bf80e1b2be1b1664f832bfa37261b89ef33c74b6bca52fa28c542",
+    "pilot/memory/store.py": "16a93fd4d812fc3182fdcf3b6d7b04faab6bcb365a5e67b9f0399f8842de938b",
+    "pilot/response_style.py": "37a035bc75ac2701054c4f3fd6c2f739eaf065189b634e7ceeaae9d57cdb76c8",
+    "pilot/telemetry.py": "65503fc3d52b2d79ca35fbd681318da2a1fc59e42f17140e2dfadcca3ffe69c6",
+    "requirements-docker.txt": "1f47b8c7596ec234b84e13cd9ae866a7b6fcfd5b404c612c3f6b01e04351bcf8",
+    "requirements.txt": "b40fdfec567018b48dda312a8337ee5561ab05d4e9399f99dff07d897f5917df"
+  },
+  "source_sha256": "287ae755f8d14a82528a70da4fc8ae3970063aa20bd3a104905d83dc6171f531"
+}

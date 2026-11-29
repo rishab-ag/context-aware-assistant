@@ -46,3 +46,7 @@ Role-labeled account contacts are distinguished from additional account names in
 ## Reply output and diagnostics (13.6)
 
 Use identical message-sensitive concise acknowledgment instructions for both systems. Separately cap reply output at 1,024 and helper output at 512; neither changes the 8,000 reply-input limit. Record allowlisted incomplete reason and reasoning-token usage without storing raw responses. The prior failure reported 512 output tokens but did not retain its provider reason, so a token-cap cause is plausible, not proven. Both systems retain the same provider-default reasoning setting. The next evaluation uses zero retries and the per-purpose cost bound; see the frozen run plan.
+
+## Extraction degradation (13.7)
+
+An output-limited structured extraction leaves the original message pending with a durable reason and no automatic repeat; incomplete data is never saved as memory. The reply continues using existing context and raw evidence so probabilistic extraction is not a single point of failure. Other provider or infrastructure failures remain fatal. Deferring structured extraction sacrifices structured coverage until an explicit future reprocessing workflow; lexical fallback is not a recall guarantee. A separate compatibility-checked comparison can reuse the saved 13.6 baseline and judge result without replaying it.
