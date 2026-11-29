@@ -1,0 +1,66 @@
+{
+  "api_key_env": "OPENAI_API_KEY",
+  "budget": "0.49",
+  "estimate": {
+    "currency": "configured currency",
+    "estimated_maximum": "0.483348",
+    "max_count_attempts": 131,
+    "max_model_attempts": 38,
+    "probes_per_system": 1,
+    "purpose_bounds": {
+      "evaluation": {
+        "attempts": 2,
+        "max_input": 20000,
+        "max_output": 512,
+        "maximum": "0.034608"
+      },
+      "extraction": {
+        "attempts": 18,
+        "max_input": 15000,
+        "max_output": 512,
+        "maximum": "0.243972"
+      },
+      "generation": {
+        "attempts": 18,
+        "max_input": 9024,
+        "max_output": 1024,
+        "maximum": "0.204768"
+      }
+    },
+    "turns_per_system": 9
+  },
+  "helper_max_output_tokens": 512,
+  "implementation_version": "13.6-bounded-output-v1",
+  "input_margin": 1024,
+  "judge_rubric_version": "2-qualification-aware",
+  "max_input_tokens": 40000,
+  "max_output_tokens": 1024,
+  "max_retries": 0,
+  "mode": "live",
+  "model": "gpt-5.4-mini",
+  "pricing": {
+    "cached_input": "0.075",
+    "count_request_max": "0",
+    "input": "0.75",
+    "output": "4.50"
+  },
+  "purpose_input_limits": {
+    "evaluation": 20000,
+    "extraction": 15000,
+    "generation": 9024
+  },
+  "reasoning_effort": "provider_default",
+  "scenarios": [
+    {
+      "name": "03_development_revised.jsonl",
+      "sha256": "bd01fbb8fbb8b195c8fe6b348516ec30c71d58958e54d594f1d282bcbb679fb9"
+    }
+  ],
+  "seed": null,
+  "source_sha256": "287ae755f8d14a82528a70da4fc8ae3970063aa20bd3a104905d83dc6171f531",
+  "synthetic_diagnostics": true,
+  "systems": [
+    "baseline",
+    "proposed"
+  ]
+}

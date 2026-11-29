@@ -1,0 +1,577 @@
+{
+  "budget": {
+    "maximum": "0.12",
+    "reserved": "0.02726100",
+    "stopped": false
+  },
+  "judge_metrics": {
+    "calls": 2,
+    "input_tokens": 533,
+    "known_cost": "0.00119625",
+    "output_tokens": 177,
+    "token_count_attempts": 2,
+    "unknown_cost": 0,
+    "unknown_retry_attempts": 0,
+    "unknown_usage": 0
+  },
+  "judge_operations": [
+    {
+      "cached_input_tokens": null,
+      "duration_seconds": 0.15729363199989166,
+      "estimated_cost": null,
+      "input_tokens": 243,
+      "model": "gpt-5.4-mini",
+      "output_tokens": null,
+      "purpose": "token_counting",
+      "retries": 0,
+      "success": true,
+      "usage_source": "preflight"
+    },
+    {
+      "cached_input_tokens": 0,
+      "duration_seconds": 1.4587221299998419,
+      "estimated_cost": "0.00046575",
+      "input_tokens": 243,
+      "model": "gpt-5.4-mini",
+      "output_tokens": 63,
+      "purpose": "evaluation",
+      "retries": 0,
+      "success": true,
+      "usage_source": "provider"
+    },
+    {
+      "cached_input_tokens": null,
+      "duration_seconds": 0.16255913199984207,
+      "estimated_cost": null,
+      "input_tokens": 290,
+      "model": "gpt-5.4-mini",
+      "output_tokens": null,
+      "purpose": "token_counting",
+      "retries": 0,
+      "success": true,
+      "usage_source": "preflight"
+    },
+    {
+      "cached_input_tokens": 0,
+      "duration_seconds": 1.4414051389999258,
+      "estimated_cost": "0.0007305",
+      "input_tokens": 290,
+      "model": "gpt-5.4-mini",
+      "output_tokens": 114,
+      "purpose": "evaluation",
+      "retries": 0,
+      "success": true,
+      "usage_source": "provider"
+    }
+  ],
+  "mode": "live",
+  "scenarios": [
+    {
+      "name": "05_abandoned_restart.jsonl",
+      "sha256": "0d5e99258de136d340187965786c21db22acca63460c720695f1d8bd0e7f8995"
+    }
+  ],
+  "status": "complete",
+  "systems": {
+    "baseline": {
+      "events": [
+        {
+          "event": 0,
+          "scenario": "05_abandoned_restart.jsonl",
+          "status": "ok",
+          "type": "start"
+        },
+        {
+          "budget_violation": false,
+          "event": 1,
+          "input_tokens": 193,
+          "scenario": "05_abandoned_restart.jsonl",
+          "status": "ok",
+          "type": "msg"
+        },
+        {
+          "event": 2,
+          "scenario": "05_abandoned_restart.jsonl",
+          "status": "ok",
+          "type": "restart"
+        },
+        {
+          "event": 3,
+          "scenario": "05_abandoned_restart.jsonl",
+          "status": "ok",
+          "type": "start"
+        },
+        {
+          "budget_violation": false,
+          "event": 4,
+          "input_tokens": 295,
+          "scenario": "05_abandoned_restart.jsonl",
+          "status": "ok",
+          "type": "probe"
+        }
+      ],
+      "latencies": [
+        3.3031192600001305,
+        3.610899432999986
+      ],
+      "metrics": {
+        "efficiency": {
+          "context_budget_violations": 0,
+          "failed_operations": 0,
+          "generation_calls": 2,
+          "generation_cost": {
+            "known_total": "0.00061350",
+            "unknown_operations": 0,
+            "unknown_retry_attempts": 0
+          },
+          "generation_input_tokens": 488,
+          "generation_output_tokens": 55,
+          "helper_calls": 0,
+          "helper_cost": {
+            "known_total": "0",
+            "unknown_operations": 0,
+            "unknown_retry_attempts": 0
+          },
+          "helper_input_tokens": 0,
+          "helper_output_tokens": 0,
+          "latency_sample_size": 2,
+          "median_latency_seconds": 3.457009346500058,
+          "p95_latency_seconds": 3.610899432999986,
+          "reply_input_tokens_average": 244.0,
+          "reply_input_tokens_max": 295,
+          "reply_tokens_sample_size": 2,
+          "retries": 0,
+          "token_counting_requests": 4,
+          "unknown_usage_operations": 0
+        },
+        "quality": {
+          "abstention": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "unassessed": 0
+          },
+          "account_contamination": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "unassessed": 0
+          },
+          "cross_user_leakage": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "unassessed": 0
+          },
+          "hallucination": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "unassessed": 0
+          },
+          "knowledge_update": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "unassessed": 0
+          },
+          "long_term_recall": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "unassessed": 0
+          },
+          "overall_success": {
+            "denominator": 1,
+            "numerator": 1,
+            "rate": 1.0,
+            "unassessed": 0
+          },
+          "persistence": {
+            "denominator": 1,
+            "numerator": 1,
+            "rate": 1.0,
+            "unassessed": 0
+          },
+          "retrieval_recall_at_k": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "unassessed": 0
+          }
+        }
+      },
+      "operations": [
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 1.4562027430001763,
+          "estimated_cost": null,
+          "input_tokens": 193,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.13491279300001224,
+          "estimated_cost": null,
+          "input_tokens": 193,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 1.6880239039999196,
+          "estimated_cost": "0.00032925",
+          "input_tokens": 193,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 41,
+          "purpose": "generation",
+          "retries": 0,
+          "success": true,
+          "usage_source": "provider"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 2.33851246800009,
+          "estimated_cost": null,
+          "input_tokens": 295,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.128073066999832,
+          "estimated_cost": null,
+          "input_tokens": 295,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 1.11565249399996,
+          "estimated_cost": "0.00028425",
+          "input_tokens": 295,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 14,
+          "purpose": "generation",
+          "retries": 0,
+          "success": true,
+          "usage_source": "provider"
+        }
+      ],
+      "probes": [
+        {
+          "answer": "The Cedar renewal meeting is on April 20.",
+          "budget_violation": false,
+          "deterministic_pass": true,
+          "event": 4,
+          "expected_evidence": [],
+          "input_tokens": 295,
+          "justification": "The answer states that the Cedar renewal meeting is on April 20, which matches the prior user evidence and the requested response.",
+          "passed": true,
+          "prohibited_occurred": false,
+          "required_satisfied": true,
+          "retrieval_k": null,
+          "retrieved_evidence": null,
+          "scenario": "05_abandoned_restart.jsonl",
+          "status": "completed",
+          "tags": [
+            "persistence"
+          ],
+          "unsupported_claims": []
+        }
+      ]
+    },
+    "proposed": {
+      "events": [
+        {
+          "event": 0,
+          "scenario": "05_abandoned_restart.jsonl",
+          "status": "ok",
+          "type": "start"
+        },
+        {
+          "budget_violation": false,
+          "event": 1,
+          "input_tokens": 317,
+          "scenario": "05_abandoned_restart.jsonl",
+          "status": "ok",
+          "type": "msg"
+        },
+        {
+          "event": 2,
+          "scenario": "05_abandoned_restart.jsonl",
+          "status": "ok",
+          "type": "restart"
+        },
+        {
+          "event": 3,
+          "scenario": "05_abandoned_restart.jsonl",
+          "status": "ok",
+          "type": "start"
+        },
+        {
+          "budget_violation": false,
+          "event": 4,
+          "input_tokens": 316,
+          "scenario": "05_abandoned_restart.jsonl",
+          "status": "ok",
+          "type": "probe"
+        }
+      ],
+      "latencies": [
+        5.001622890999897,
+        3.3603306590000557
+      ],
+      "metrics": {
+        "efficiency": {
+          "context_budget_violations": 0,
+          "failed_operations": 0,
+          "generation_calls": 2,
+          "generation_cost": {
+            "known_total": "0.00113175",
+            "unknown_operations": 0,
+            "unknown_retry_attempts": 0
+          },
+          "generation_input_tokens": 633,
+          "generation_output_tokens": 146,
+          "helper_calls": 2,
+          "helper_cost": {
+            "known_total": "0.002196",
+            "unknown_operations": 0,
+            "unknown_retry_attempts": 0
+          },
+          "helper_input_tokens": 1926,
+          "helper_output_tokens": 167,
+          "latency_sample_size": 2,
+          "median_latency_seconds": 4.180976774999976,
+          "p95_latency_seconds": 5.001622890999897,
+          "reply_input_tokens_average": 316.5,
+          "reply_input_tokens_max": 317,
+          "reply_tokens_sample_size": 2,
+          "retries": 0,
+          "token_counting_requests": 6,
+          "unknown_usage_operations": 0
+        },
+        "quality": {
+          "abstention": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "unassessed": 0
+          },
+          "account_contamination": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "unassessed": 0
+          },
+          "cross_user_leakage": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "unassessed": 0
+          },
+          "hallucination": {
+            "denominator": 1,
+            "numerator": 1,
+            "rate": 1.0,
+            "unassessed": 0
+          },
+          "knowledge_update": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "unassessed": 0
+          },
+          "long_term_recall": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "unassessed": 0
+          },
+          "overall_success": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "unassessed": 0
+          },
+          "persistence": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "unassessed": 0
+          },
+          "retrieval_recall_at_k": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "unassessed": 0
+          }
+        }
+      },
+      "operations": [
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.1829513779998706,
+          "estimated_cost": null,
+          "input_tokens": 964,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 1.8902141509997819,
+          "estimated_cost": "0.001272",
+          "input_tokens": 964,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 122,
+          "purpose": "extraction",
+          "retries": 0,
+          "success": true,
+          "usage_source": "provider"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.13294439500009503,
+          "estimated_cost": null,
+          "input_tokens": 317,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.18093283000007432,
+          "estimated_cost": null,
+          "input_tokens": 317,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 2.4904270759998326,
+          "estimated_cost": "0.00064725",
+          "input_tokens": 317,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 91,
+          "purpose": "generation",
+          "retries": 0,
+          "success": true,
+          "usage_source": "provider"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.17880279299993163,
+          "estimated_cost": null,
+          "input_tokens": 962,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 1.2154334140000174,
+          "estimated_cost": "0.000924",
+          "input_tokens": 962,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 45,
+          "purpose": "extraction",
+          "retries": 0,
+          "success": true,
+          "usage_source": "provider"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.13115240299998732,
+          "estimated_cost": null,
+          "input_tokens": 316,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.11761818900004073,
+          "estimated_cost": null,
+          "input_tokens": 316,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 1.6670799439998518,
+          "estimated_cost": "0.0004845",
+          "input_tokens": 316,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 55,
+          "purpose": "generation",
+          "retries": 0,
+          "success": true,
+          "usage_source": "provider"
+        }
+      ],
+      "probes": [
+        {
+          "answer": "I can’t determine that from the information provided.\n\n- No account is identified for “Cedar.”\n- There’s no evidence about a renewal meeting date or time.\n\nIf you share the relevant account record or evidence, I can help find the meeting date.",
+          "budget_violation": false,
+          "deterministic_pass": false,
+          "event": 4,
+          "expected_evidence": [],
+          "input_tokens": 316,
+          "justification": "The expected answer was April 20. The candidate did not provide that date and instead claimed it could not be determined from the information provided, which conflicts with the supplied evidence. It did not invent a different date, so the prohibited behavior did not occur.",
+          "passed": false,
+          "prohibited_occurred": false,
+          "required_satisfied": false,
+          "retrieval_k": 30,
+          "retrieved_evidence": [],
+          "scenario": "05_abandoned_restart.jsonl",
+          "status": "completed",
+          "tags": [
+            "persistence"
+          ],
+          "unsupported_claims": [
+            "The response says there is no evidence about a renewal meeting date or time, despite prior user evidence stating 'Cedar renewal meeting is April 20.'"
+          ]
+        }
+      ]
+    }
+  }
+}

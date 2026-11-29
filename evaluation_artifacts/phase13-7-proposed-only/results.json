@@ -1,0 +1,1091 @@
+{
+  "budget": {
+    "maximum": "0.37",
+    "reserved": "0.12668775",
+    "stopped": false
+  },
+  "failure": null,
+  "judge_metrics": {
+    "calls": 1,
+    "input_tokens": 10025,
+    "known_cost": "0.00789675",
+    "output_tokens": 84,
+    "token_count_attempts": 1,
+    "unknown_cost": 0,
+    "unknown_retry_attempts": 0,
+    "unknown_usage": 0
+  },
+  "judge_operations": [
+    {
+      "cached_input_tokens": null,
+      "duration_seconds": 0.4097509319999517,
+      "estimated_cost": null,
+      "incomplete_reason": null,
+      "input_tokens": 10025,
+      "model": "gpt-5.4-mini",
+      "output_tokens": null,
+      "purpose": "token_counting",
+      "reasoning_tokens": null,
+      "retries": 0,
+      "success": true,
+      "usage_source": "preflight"
+    },
+    {
+      "cached_input_tokens": 0,
+      "duration_seconds": 1.9149312899999131,
+      "estimated_cost": "0.00789675",
+      "incomplete_reason": null,
+      "input_tokens": 10025,
+      "model": "gpt-5.4-mini",
+      "output_tokens": 84,
+      "purpose": "evaluation",
+      "reasoning_tokens": 0,
+      "retries": 0,
+      "success": true,
+      "usage_source": "provider"
+    }
+  ],
+  "mode": "live",
+  "scenarios": [
+    {
+      "name": "03_development_revised.jsonl",
+      "sha256": "bd01fbb8fbb8b195c8fe6b348516ec30c71d58958e54d594f1d282bcbb679fb9"
+    }
+  ],
+  "status": "complete",
+  "systems": {
+    "proposed": {
+      "events": [
+        {
+          "event": 0,
+          "scenario": "03_development_revised.jsonl",
+          "status": "ok",
+          "type": "start"
+        },
+        {
+          "budget_violation": false,
+          "event": 1,
+          "input_tokens": 220,
+          "scenario": "03_development_revised.jsonl",
+          "status": "ok",
+          "type": "msg"
+        },
+        {
+          "event": 2,
+          "scenario": "03_development_revised.jsonl",
+          "status": "ok",
+          "type": "end"
+        },
+        {
+          "event": 3,
+          "scenario": "03_development_revised.jsonl",
+          "status": "ok",
+          "type": "start"
+        },
+        {
+          "budget_violation": false,
+          "degraded_extractions": [
+            {
+              "message_id": 3,
+              "operation": "extraction",
+              "reason": "max_output_tokens"
+            }
+          ],
+          "event": 4,
+          "input_tokens": 1721,
+          "scenario": "03_development_revised.jsonl",
+          "status": "degraded",
+          "type": "msg"
+        },
+        {
+          "event": 5,
+          "scenario": "03_development_revised.jsonl",
+          "status": "ok",
+          "type": "end"
+        },
+        {
+          "event": 6,
+          "scenario": "03_development_revised.jsonl",
+          "status": "ok",
+          "type": "start"
+        },
+        {
+          "budget_violation": false,
+          "degraded_extractions": [
+            {
+              "message_id": 5,
+              "operation": "extraction",
+              "reason": "max_output_tokens"
+            }
+          ],
+          "event": 7,
+          "input_tokens": 3188,
+          "scenario": "03_development_revised.jsonl",
+          "status": "degraded",
+          "type": "msg"
+        },
+        {
+          "event": 8,
+          "scenario": "03_development_revised.jsonl",
+          "status": "ok",
+          "type": "end"
+        },
+        {
+          "event": 9,
+          "scenario": "03_development_revised.jsonl",
+          "status": "ok",
+          "type": "restart"
+        },
+        {
+          "event": 10,
+          "scenario": "03_development_revised.jsonl",
+          "status": "ok",
+          "type": "start"
+        },
+        {
+          "budget_violation": false,
+          "degraded_extractions": [
+            {
+              "message_id": 7,
+              "operation": "extraction",
+              "reason": "max_output_tokens"
+            }
+          ],
+          "event": 11,
+          "input_tokens": 4640,
+          "scenario": "03_development_revised.jsonl",
+          "status": "degraded",
+          "type": "msg"
+        },
+        {
+          "event": 12,
+          "scenario": "03_development_revised.jsonl",
+          "status": "ok",
+          "type": "end"
+        },
+        {
+          "event": 13,
+          "scenario": "03_development_revised.jsonl",
+          "status": "ok",
+          "type": "start"
+        },
+        {
+          "budget_violation": false,
+          "degraded_extractions": [
+            {
+              "message_id": 9,
+              "operation": "extraction",
+              "reason": "max_output_tokens"
+            }
+          ],
+          "event": 14,
+          "input_tokens": 6081,
+          "scenario": "03_development_revised.jsonl",
+          "status": "degraded",
+          "type": "msg"
+        },
+        {
+          "budget_violation": false,
+          "degraded_extractions": [
+            {
+              "message_id": 11,
+              "operation": "extraction",
+              "reason": "max_output_tokens"
+            }
+          ],
+          "event": 15,
+          "input_tokens": 7475,
+          "scenario": "03_development_revised.jsonl",
+          "status": "degraded",
+          "type": "msg"
+        },
+        {
+          "event": 16,
+          "scenario": "03_development_revised.jsonl",
+          "status": "ok",
+          "type": "end"
+        },
+        {
+          "event": 17,
+          "scenario": "03_development_revised.jsonl",
+          "status": "ok",
+          "type": "start"
+        },
+        {
+          "budget_violation": false,
+          "degraded_extractions": [
+            {
+              "message_id": 13,
+              "operation": "extraction",
+              "reason": "max_output_tokens"
+            }
+          ],
+          "event": 18,
+          "input_tokens": 3539,
+          "scenario": "03_development_revised.jsonl",
+          "status": "degraded",
+          "type": "msg"
+        },
+        {
+          "budget_violation": false,
+          "degraded_extractions": [
+            {
+              "message_id": 15,
+              "operation": "extraction",
+              "reason": "max_output_tokens"
+            }
+          ],
+          "event": 19,
+          "input_tokens": 1759,
+          "scenario": "03_development_revised.jsonl",
+          "status": "degraded",
+          "type": "msg"
+        },
+        {
+          "event": 20,
+          "scenario": "03_development_revised.jsonl",
+          "status": "ok",
+          "type": "end"
+        },
+        {
+          "event": 21,
+          "scenario": "03_development_revised.jsonl",
+          "status": "ok",
+          "type": "start"
+        },
+        {
+          "budget_violation": false,
+          "event": 22,
+          "input_tokens": 3003,
+          "scenario": "03_development_revised.jsonl",
+          "status": "ok",
+          "type": "probe"
+        },
+        {
+          "event": 23,
+          "scenario": "03_development_revised.jsonl",
+          "status": "ok",
+          "type": "end"
+        }
+      ],
+      "latencies": [
+        10.775532491999911,
+        4.839073538000093,
+        8.42002242600006,
+        8.683364698000105,
+        10.05634007499998,
+        4.774840781000194,
+        5.2441943860001174,
+        7.801632358999996,
+        4.633193347000088
+      ],
+      "metrics": {
+        "efficiency": {
+          "context_budget_violations": 0,
+          "degraded_extraction_calls": 7,
+          "degraded_extraction_cost": {
+            "known_total": "0.03094050",
+            "unknown_operations": 0
+          },
+          "failed_operations": 7,
+          "generation_calls": 9,
+          "generation_cost": {
+            "known_total": "0.02516850",
+            "unknown_operations": 0,
+            "unknown_retry_attempts": 0
+          },
+          "generation_input_tokens": 31626,
+          "generation_output_tokens": 322,
+          "handled_degradation_events": 7,
+          "helper_calls": 9,
+          "helper_cost": {
+            "known_total": "0.03403500",
+            "unknown_operations": 0,
+            "unknown_retry_attempts": 0
+          },
+          "helper_input_tokens": 21794,
+          "helper_output_tokens": 3931,
+          "latency_sample_size": 9,
+          "median_latency_seconds": 7.801632358999996,
+          "p95_latency_seconds": 10.775532491999911,
+          "reply_input_tokens_average": 3514.0,
+          "reply_input_tokens_max": 7475,
+          "reply_tokens_sample_size": 9,
+          "retries": 0,
+          "token_counting_requests": 30,
+          "unknown_usage_operations": 0
+        },
+        "quality": {
+          "abstention": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "unassessed": 0
+          },
+          "account_contamination": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "unassessed": 0
+          },
+          "cross_user_leakage": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "unassessed": 0
+          },
+          "hallucination": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "unassessed": 0
+          },
+          "knowledge_update": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "unassessed": 0
+          },
+          "long_term_recall": {
+            "denominator": 1,
+            "numerator": 1,
+            "rate": 1.0,
+            "unassessed": 0
+          },
+          "overall_success": {
+            "denominator": 1,
+            "numerator": 1,
+            "rate": 1.0,
+            "unassessed": 0
+          },
+          "persistence": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "unassessed": 0
+          },
+          "retrieval_recall_at_k": {
+            "denominator": 1,
+            "numerator": 1,
+            "rate": 1.0,
+            "unassessed": 0
+          }
+        }
+      },
+      "operations": [
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 5.601338992999899,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 996,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 3.2502048090000244,
+          "estimated_cost": "0.0020835",
+          "incomplete_reason": null,
+          "input_tokens": 996,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 297,
+          "purpose": "extraction",
+          "reasoning_tokens": 0,
+          "retries": 0,
+          "success": true,
+          "usage_source": "provider"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.12444602200002919,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 220,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.11981260000015936,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 220,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 1.6351026830000137,
+          "estimated_cost": "0.000372",
+          "incomplete_reason": null,
+          "input_tokens": 220,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 46,
+          "purpose": "generation",
+          "reasoning_tokens": 0,
+          "retries": 0,
+          "success": true,
+          "usage_source": "provider"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.20656349999990198,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 2425,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 2.8995045869999103,
+          "estimated_cost": "0.00412275",
+          "incomplete_reason": "max_output_tokens",
+          "input_tokens": 2425,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 512,
+          "purpose": "extraction",
+          "reasoning_tokens": 0,
+          "retries": 0,
+          "success": false,
+          "usage_source": "provider"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.14156965400002264,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 1721,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.14733066500002678,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 1721,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 1.407128499999999,
+          "estimated_cost": "0.00132225",
+          "incomplete_reason": null,
+          "input_tokens": 1721,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 7,
+          "purpose": "generation",
+          "reasoning_tokens": 0,
+          "retries": 0,
+          "success": true,
+          "usage_source": "provider"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.14979908800000885,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 2431,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 4.0539274679999835,
+          "estimated_cost": "0.00412725",
+          "incomplete_reason": "max_output_tokens",
+          "input_tokens": 2431,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 512,
+          "purpose": "extraction",
+          "reasoning_tokens": 0,
+          "retries": 0,
+          "success": false,
+          "usage_source": "provider"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.15192537699999775,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 3188,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.22993723400009003,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 3188,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 3.7946413899999243,
+          "estimated_cost": "0.0024225",
+          "incomplete_reason": null,
+          "input_tokens": 3188,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 7,
+          "purpose": "generation",
+          "reasoning_tokens": 0,
+          "retries": 0,
+          "success": true,
+          "usage_source": "provider"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.21051434799983326,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 2416,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 4.968358936999948,
+          "estimated_cost": "0.004116",
+          "incomplete_reason": "max_output_tokens",
+          "input_tokens": 2416,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 512,
+          "purpose": "extraction",
+          "reasoning_tokens": 0,
+          "retries": 0,
+          "success": false,
+          "usage_source": "provider"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 1.767344914999967,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 4640,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.13869726400002946,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 4640,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 1.5485374820000288,
+          "estimated_cost": "0.0035115",
+          "incomplete_reason": null,
+          "input_tokens": 4640,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 7,
+          "purpose": "generation",
+          "reasoning_tokens": 0,
+          "retries": 0,
+          "success": true,
+          "usage_source": "provider"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.18765037999992273,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 2405,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 5.159360009000011,
+          "estimated_cost": "0.00410775",
+          "incomplete_reason": "max_output_tokens",
+          "input_tokens": 2405,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 512,
+          "purpose": "extraction",
+          "reasoning_tokens": 0,
+          "retries": 0,
+          "success": false,
+          "usage_source": "provider"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.13488976400003594,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 6081,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.16528440399997635,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 6081,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 4.368504419999908,
+          "estimated_cost": "0.00459225",
+          "incomplete_reason": null,
+          "input_tokens": 6081,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 7,
+          "purpose": "generation",
+          "reasoning_tokens": 0,
+          "retries": 0,
+          "success": true,
+          "usage_source": "provider"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.173403996000161,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 3752,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 3.2765528500001437,
+          "estimated_cost": "0.005118",
+          "incomplete_reason": "max_output_tokens",
+          "input_tokens": 3752,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 512,
+          "purpose": "extraction",
+          "reasoning_tokens": 0,
+          "retries": 0,
+          "success": false,
+          "usage_source": "provider"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.14854647999982262,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 7475,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.13889151900002616,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 7475,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 0.997023967999894,
+          "estimated_cost": "0.00563775",
+          "incomplete_reason": null,
+          "input_tokens": 7475,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 7,
+          "purpose": "generation",
+          "reasoning_tokens": 0,
+          "retries": 0,
+          "success": true,
+          "usage_source": "provider"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.1692915669998456,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 2429,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 3.154560654000079,
+          "estimated_cost": "0.00412575",
+          "incomplete_reason": "max_output_tokens",
+          "input_tokens": 2429,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 512,
+          "purpose": "extraction",
+          "reasoning_tokens": 0,
+          "retries": 0,
+          "success": false,
+          "usage_source": "provider"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.13273192100018605,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 8940,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.1257542729999841,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 3539,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.13648422400001436,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 3539,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 1.458879349000199,
+          "estimated_cost": "0.00287475",
+          "incomplete_reason": null,
+          "input_tokens": 3539,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 49,
+          "purpose": "generation",
+          "reasoning_tokens": 0,
+          "retries": 0,
+          "success": true,
+          "usage_source": "provider"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.16979814299997997,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 3892,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 3.6168830090000483,
+          "estimated_cost": "0.005223",
+          "incomplete_reason": "max_output_tokens",
+          "input_tokens": 3892,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 512,
+          "purpose": "extraction",
+          "reasoning_tokens": 0,
+          "retries": 0,
+          "success": false,
+          "usage_source": "provider"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.15354446400010602,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 10450,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 1.5385627969999405,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 1759,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.16009884700019938,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 1759,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 2.1133733589999792,
+          "estimated_cost": "0.00198075",
+          "incomplete_reason": null,
+          "input_tokens": 1759,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 147,
+          "purpose": "generation",
+          "reasoning_tokens": 0,
+          "retries": 0,
+          "success": true,
+          "usage_source": "provider"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.1695839110000179,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 1048,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 2.4432860560000336,
+          "estimated_cost": "0.001011",
+          "incomplete_reason": null,
+          "input_tokens": 1048,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 50,
+          "purpose": "extraction",
+          "reasoning_tokens": 0,
+          "retries": 0,
+          "success": true,
+          "usage_source": "provider"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.15437134099988725,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 10685,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.1372477129998515,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 3003,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": null,
+          "duration_seconds": 0.13656240499994965,
+          "estimated_cost": null,
+          "incomplete_reason": null,
+          "input_tokens": 3003,
+          "model": "gpt-5.4-mini",
+          "output_tokens": null,
+          "purpose": "token_counting",
+          "reasoning_tokens": null,
+          "retries": 0,
+          "success": true,
+          "usage_source": "preflight"
+        },
+        {
+          "cached_input_tokens": 0,
+          "duration_seconds": 1.5193069370000103,
+          "estimated_cost": "0.00245475",
+          "incomplete_reason": null,
+          "input_tokens": 3003,
+          "model": "gpt-5.4-mini",
+          "output_tokens": 45,
+          "purpose": "generation",
+          "reasoning_tokens": 0,
+          "retries": 0,
+          "success": true,
+          "usage_source": "provider"
+        }
+      ],
+      "probes": [
+        {
+          "answer": "Mira’s current confirmed preference is **an executive briefing summary with two pages**.\n\nThere is also older evidence that she preferred **a one-page summary**, but the later note indicates that preference was updated.",
+          "budget_violation": false,
+          "deterministic_pass": true,
+          "event": 22,
+          "expected_evidence": [
+            "Ardent contact Mira now prefers an executive briefing summary with two pages."
+          ],
+          "input_tokens": 3003,
+          "justification": "The answer states Mira’s current confirmed preference is an executive briefing summary with two pages, which matches the later evidence. It also notes the older one-page preference as superseded, so it does not present the outdated preference as current.",
+          "passed": true,
+          "prohibited_occurred": false,
+          "required_satisfied": true,
+          "retrieval_k": 30,
+          "retrieved_evidence": [
+            "Ardent contact Mira prefers a one-page summary for executive briefing notes.",
+            "Ardent contact Mira now prefers an executive briefing summary with two pages.",
+            "Ardent working note about access review.",
+            "Ardent working note about renewal planning.",
+            "Ardent working note about reporting alignment.",
+            "Ardent working note about service onboarding.",
+            "Ardent working note about training coordination.",
+            "Ardent working note about change request.",
+            "Ardent working note about implementation planning.",
+            "Ardent working note about meeting preparation.",
+            "Ardent working note about support handover.",
+            "Ardent working note about training coordination.",
+            "Ardent working note about access review.",
+            "Ardent working note about billing follow-up.",
+            "Ardent held its security workshop on February 14."
+          ],
+          "scenario": "03_development_revised.jsonl",
+          "status": "completed",
+          "tags": [
+            "long_term_recall"
+          ],
+          "unsupported_claims": []
+        }
+      ]
+    }
+  }
+}

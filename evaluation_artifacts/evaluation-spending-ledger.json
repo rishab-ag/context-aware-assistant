@@ -1,0 +1,140 @@
+{
+  "currency": "USD",
+  "scope": "evaluation and known prior project validation; not authoritative billing",
+  "evaluations": [
+    {
+      "scenario": {
+        "name": "05_abandoned_restart.jsonl",
+        "sha256": "0d5e99258de136d340187965786c21db22acca63460c720695f1d8bd0e7f8995"
+      },
+      "status": "complete",
+      "mode": "live",
+      "result_directory": "/data/phase13-1-scenario05",
+      "model_calls": 8,
+      "token_counting_requests": 12,
+      "known_estimated_cost": "0.00482925",
+      "unknown_model_cost_operations": 0,
+      "unknown_retry_attempts": 0,
+      "guard_reserved": "0.02720925",
+      "reuse_for_final_evaluation": false,
+      "reuse_note": "Historical unversioned 13.1 result; retained for audit but not a result of 13.2-event-retention-v1."
+    },
+    {
+      "scenario": {
+        "name": "05_abandoned_restart.jsonl",
+        "sha256": "0d5e99258de136d340187965786c21db22acca63460c720695f1d8bd0e7f8995"
+      },
+      "status": "complete",
+      "mode": "live",
+      "result_directory": "/data/phase13-2-scenario05",
+      "implementation_version": "13.2-event-retention-v1",
+      "source_sha256": "07a2d7627c8d7f97c53cf50888d05bc30f6750e03183b1339738dbec56aea8bb",
+      "model_calls": 8,
+      "token_counting_requests": 12,
+      "known_estimated_cost": "0.00513750",
+      "unknown_model_cost_operations": 0,
+      "unknown_retry_attempts": 0,
+      "guard_reserved": "0.02726100",
+      "reuse_for_final_evaluation": false,
+      "reuse_note": "Historical 13.2 failure; retained for audit but not a result of 13.3-independent-raw-v1."
+    },
+    {
+      "scenarios": [
+        {
+          "name": "01_long_term_preference.jsonl",
+          "sha256": "be7d4ca429e12c77dbc6127abe812dca7c1058455b787b1520c4e97134543a2e"
+        },
+        {
+          "name": "02_account_contamination.jsonl",
+          "sha256": "4582c9449877d18220f6de244567ce472479a1794ee3cc6f909747d273ab0c1e"
+        },
+        {
+          "name": "05_abandoned_restart.jsonl",
+          "sha256": "0d5e99258de136d340187965786c21db22acca63460c720695f1d8bd0e7f8995"
+        },
+        {
+          "name": "09_paraphrase_weakness.jsonl",
+          "sha256": "4abfb9c13355dcd287adc4cd2bbb8944967751c24d8e3203ba462d1f85f07b84"
+        },
+        {
+          "name": "11_short_baseline.jsonl",
+          "sha256": "f8615dfffffd16680db6aee1daf96fd0fef34097cdf6ce8491880e9e1d00b321"
+        }
+      ],
+      "status": "complete",
+      "mode": "live",
+      "result_directory": "/data/phase13-3-batch",
+      "implementation_version": "13.3-independent-raw-v1",
+      "source_sha256": "c887088a5a5ada33c6e545aace04534c5ed22ca7f58b5a8a2b19f9b1bf1ff47c",
+      "model_calls": 67,
+      "token_counting_requests": 105,
+      "known_estimated_cost": "0.06058500",
+      "unknown_model_cost_operations": 0,
+      "unknown_retry_attempts": 0,
+      "guard_reserved": "0.24276600",
+      "reuse_for_final_evaluation": true
+    },
+    {
+      "scenario": {
+        "name": "03_development_revised.jsonl",
+        "sha256": "bd01fbb8fbb8b195c8fe6b348516ec30c71d58958e54d594f1d282bcbb679fb9"
+      },
+      "status": "failed",
+      "mode": "live",
+      "result_directory": "/data/phase13-5-revised-pressure",
+      "implementation_version": "13.5-compact-evaluation-v1",
+      "source_sha256": "a6aea117138ee147803e7bc584c2b7d184f09359589daa142d9e4936b533166b",
+      "model_calls": 2,
+      "token_counting_requests": 4,
+      "known_estimated_cost": "0.00416625",
+      "unknown_model_cost_operations": 0,
+      "unknown_retry_attempts": 0,
+      "guard_reserved": "0.00761925",
+      "failure": "IncompleteResponseError on second baseline turn; provider reported 512 output tokens",
+      "reuse_for_final_evaluation": false
+    },
+    {
+      "scenario": {
+        "name": "03_development_revised.jsonl",
+        "sha256": "bd01fbb8fbb8b195c8fe6b348516ec30c71d58958e54d594f1d282bcbb679fb9"
+      },
+      "status": "failed",
+      "mode": "live",
+      "result_directory": "/data/phase13-6-revised-pressure",
+      "implementation_version": "13.6-bounded-output-v1",
+      "source_sha256": "287ae755f8d14a82528a70da4fc8ae3970063aa20bd3a104905d83dc6171f531",
+      "model_calls": 13,
+      "token_counting_requests": 37,
+      "known_estimated_cost": "0.04297050",
+      "unknown_model_cost_operations": 0,
+      "unknown_retry_attempts": 0,
+      "guard_reserved": "0.10781400",
+      "failure": "Proposed extraction incomplete: max_output_tokens",
+      "baseline_result_reusable": true,
+      "proposed_probe_completed": false
+    },
+    {
+      "scenario": {
+        "name": "03_development_revised.jsonl",
+        "sha256": "bd01fbb8fbb8b195c8fe6b348516ec30c71d58958e54d594f1d282bcbb679fb9"
+      },
+      "status": "complete",
+      "mode": "live",
+      "result_directory": "/data/phase13-7-proposed-only",
+      "implementation_version": "13.7-extraction-degradation-v1",
+      "source_sha256": "1b11805c7b287471420ada372e05df5f0666b54b05cb9f198982256fd65b9d11",
+      "model_calls": 19,
+      "token_counting_requests": 31,
+      "known_estimated_cost": "0.06710025",
+      "unknown_model_cost_operations": 0,
+      "unknown_retry_attempts": 0,
+      "guard_reserved": "0.12668775",
+      "reuse_for_final_evaluation": true
+    }
+  ],
+  "known_evaluation_estimated_cost": "0.18478875",
+  "earlier_known_validation_estimated_cost": "0.000834",
+  "known_project_estimated_cost_subtotal": "0.18562275",
+  "unknown_charges": "Earlier failed HTTP 429 requests and any other unrecorded project charges; provider billing not reconciled.",
+  "token_counting_pricing": "OpenAI documents Responses input-token counting as free; telemetry leaves individual count costs unknown."
+}

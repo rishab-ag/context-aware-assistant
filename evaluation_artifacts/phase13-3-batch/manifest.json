@@ -1,0 +1,54 @@
+{
+  "api_key_env": "OPENAI_API_KEY",
+  "budget": "0.98",
+  "estimate": {
+    "currency": "configured currency",
+    "estimated_maximum": "0.972144",
+    "max_count_attempts": 252,
+    "max_model_attempts": 86,
+    "probes_per_system": 5,
+    "turns_per_system": 19
+  },
+  "implementation_version": "13.3-independent-raw-v1",
+  "input_margin": 1024,
+  "max_input_tokens": 12000,
+  "max_output_tokens": 512,
+  "max_retries": 0,
+  "mode": "live",
+  "model": "gpt-5.4-mini",
+  "pricing": {
+    "cached_input": "0.075",
+    "count_request_max": "0",
+    "input": "0.75",
+    "output": "4.50"
+  },
+  "scenarios": [
+    {
+      "name": "01_long_term_preference.jsonl",
+      "sha256": "be7d4ca429e12c77dbc6127abe812dca7c1058455b787b1520c4e97134543a2e"
+    },
+    {
+      "name": "02_account_contamination.jsonl",
+      "sha256": "4582c9449877d18220f6de244567ce472479a1794ee3cc6f909747d273ab0c1e"
+    },
+    {
+      "name": "05_abandoned_restart.jsonl",
+      "sha256": "0d5e99258de136d340187965786c21db22acca63460c720695f1d8bd0e7f8995"
+    },
+    {
+      "name": "09_paraphrase_weakness.jsonl",
+      "sha256": "4abfb9c13355dcd287adc4cd2bbb8944967751c24d8e3203ba462d1f85f07b84"
+    },
+    {
+      "name": "11_short_baseline.jsonl",
+      "sha256": "f8615dfffffd16680db6aee1daf96fd0fef34097cdf6ce8491880e9e1d00b321"
+    }
+  ],
+  "seed": null,
+  "source_sha256": "c887088a5a5ada33c6e545aace04534c5ed22ca7f58b5a8a2b19f9b1bf1ff47c",
+  "synthetic_diagnostics": true,
+  "systems": [
+    "baseline",
+    "proposed"
+  ]
+}

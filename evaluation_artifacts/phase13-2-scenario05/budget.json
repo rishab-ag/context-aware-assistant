@@ -1,0 +1,107 @@
+{
+  "maximum": "0.12",
+  "reserved": "0.02726100",
+  "reservations": [
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.00321675",
+      "input_bound": 1217
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.00329325",
+      "input_bound": 1319
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "evaluation",
+      "maximum": "0.00325425",
+      "input_bound": 1267
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "extraction",
+      "maximum": "0.003795",
+      "input_bound": 1988
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.00330975",
+      "input_bound": 1341
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "extraction",
+      "maximum": "0.0037935",
+      "input_bound": 1986
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.003309",
+      "input_bound": 1340
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "evaluation",
+      "maximum": "0.0032895",
+      "input_bound": 1314
+    }
+  ],
+  "stopped": false
+}

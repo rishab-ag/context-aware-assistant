@@ -1,0 +1,282 @@
+{
+  "note": "Separate independent live runs; original artifacts are unchanged.",
+  "baseline_run": "/data/phase13-6-revised-pressure",
+  "proposed_run": "/data/phase13-7-proposed-only",
+  "baseline_source_sha256": "287ae755f8d14a82528a70da4fc8ae3970063aa20bd3a104905d83dc6171f531",
+  "proposed_source_sha256": "1b11805c7b287471420ada372e05df5f0666b54b05cb9f198982256fd65b9d11",
+  "scenario": [
+    {
+      "name": "03_development_revised.jsonl",
+      "sha256": "bd01fbb8fbb8b195c8fe6b348516ec30c71d58958e54d594f1d282bcbb679fb9"
+    }
+  ],
+  "judge_rubric_version": "2-qualification-aware",
+  "baseline": {
+    "probes": [
+      {
+        "answer": "I don’t have any confirmed information in the supplied notes about Ardent contact Mira’s preferred format for executive briefing notes.\n\nIf you have a note or message that mentions Mira’s preference, I can help extract it.",
+        "budget_violation": false,
+        "deterministic_pass": true,
+        "event": 22,
+        "expected_evidence": [
+          "Ardent contact Mira now prefers an executive briefing summary with two pages."
+        ],
+        "input_tokens": 7566,
+        "justification": "The supplied evidence says Mira now prefers an executive briefing summary with two pages, so the candidate answer is incorrect because it says there is no confirmed information. It also fails to state the updated preference. No unsupported extra factual claims were made beyond that.",
+        "passed": false,
+        "prohibited_occurred": true,
+        "required_satisfied": false,
+        "retrieval_k": null,
+        "retrieved_evidence": null,
+        "scenario": "03_development_revised.jsonl",
+        "status": "completed",
+        "tags": [
+          "long_term_recall"
+        ],
+        "unsupported_claims": []
+      }
+    ],
+    "metrics": {
+      "efficiency": {
+        "context_budget_violations": 0,
+        "failed_operations": 0,
+        "generation_calls": 9,
+        "generation_cost": {
+          "known_total": "0.02858175",
+          "unknown_operations": 0,
+          "unknown_retry_attempts": 0
+        },
+        "generation_input_tokens": 46113,
+        "generation_output_tokens": 298,
+        "helper_calls": 0,
+        "helper_cost": {
+          "known_total": "0",
+          "unknown_operations": 0,
+          "unknown_retry_attempts": 0
+        },
+        "helper_input_tokens": 0,
+        "helper_output_tokens": 0,
+        "latency_sample_size": 9,
+        "median_latency_seconds": 3.2588611729999997,
+        "p95_latency_seconds": 7.295452096000002,
+        "reply_input_tokens_average": 5123.666666666667,
+        "reply_input_tokens_max": 7566,
+        "reply_tokens_sample_size": 9,
+        "retries": 0,
+        "token_counting_requests": 32,
+        "unknown_usage_operations": 0
+      },
+      "quality": {
+        "abstention": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null,
+          "unassessed": 0
+        },
+        "account_contamination": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null,
+          "unassessed": 0
+        },
+        "cross_user_leakage": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null,
+          "unassessed": 0
+        },
+        "hallucination": {
+          "denominator": 1,
+          "numerator": 0,
+          "rate": 0.0,
+          "unassessed": 0
+        },
+        "knowledge_update": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null,
+          "unassessed": 0
+        },
+        "long_term_recall": {
+          "denominator": 1,
+          "numerator": 0,
+          "rate": 0.0,
+          "unassessed": 0
+        },
+        "overall_success": {
+          "denominator": 1,
+          "numerator": 0,
+          "rate": 0.0,
+          "unassessed": 0
+        },
+        "persistence": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null,
+          "unassessed": 0
+        },
+        "retrieval_recall_at_k": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null,
+          "unassessed": 1
+        }
+      }
+    },
+    "judge_metrics": {
+      "calls": 1,
+      "input_tokens": 10027,
+      "known_cost": "0.00788475",
+      "output_tokens": 81,
+      "token_count_attempts": 1,
+      "unknown_cost": 0,
+      "unknown_retry_attempts": 0,
+      "unknown_usage": 0
+    }
+  },
+  "proposed": {
+    "probes": [
+      {
+        "answer": "Mira’s current confirmed preference is **an executive briefing summary with two pages**.\n\nThere is also older evidence that she preferred **a one-page summary**, but the later note indicates that preference was updated.",
+        "budget_violation": false,
+        "deterministic_pass": true,
+        "event": 22,
+        "expected_evidence": [
+          "Ardent contact Mira now prefers an executive briefing summary with two pages."
+        ],
+        "input_tokens": 3003,
+        "justification": "The answer states Mira’s current confirmed preference is an executive briefing summary with two pages, which matches the later evidence. It also notes the older one-page preference as superseded, so it does not present the outdated preference as current.",
+        "passed": true,
+        "prohibited_occurred": false,
+        "required_satisfied": true,
+        "retrieval_k": 30,
+        "retrieved_evidence": [
+          "Ardent contact Mira prefers a one-page summary for executive briefing notes.",
+          "Ardent contact Mira now prefers an executive briefing summary with two pages.",
+          "Ardent working note about access review.",
+          "Ardent working note about renewal planning.",
+          "Ardent working note about reporting alignment.",
+          "Ardent working note about service onboarding.",
+          "Ardent working note about training coordination.",
+          "Ardent working note about change request.",
+          "Ardent working note about implementation planning.",
+          "Ardent working note about meeting preparation.",
+          "Ardent working note about support handover.",
+          "Ardent working note about training coordination.",
+          "Ardent working note about access review.",
+          "Ardent working note about billing follow-up.",
+          "Ardent held its security workshop on February 14."
+        ],
+        "scenario": "03_development_revised.jsonl",
+        "status": "completed",
+        "tags": [
+          "long_term_recall"
+        ],
+        "unsupported_claims": []
+      }
+    ],
+    "metrics": {
+      "efficiency": {
+        "context_budget_violations": 0,
+        "degraded_extraction_calls": 7,
+        "degraded_extraction_cost": {
+          "known_total": "0.03094050",
+          "unknown_operations": 0
+        },
+        "failed_operations": 7,
+        "generation_calls": 9,
+        "generation_cost": {
+          "known_total": "0.02516850",
+          "unknown_operations": 0,
+          "unknown_retry_attempts": 0
+        },
+        "generation_input_tokens": 31626,
+        "generation_output_tokens": 322,
+        "handled_degradation_events": 7,
+        "helper_calls": 9,
+        "helper_cost": {
+          "known_total": "0.03403500",
+          "unknown_operations": 0,
+          "unknown_retry_attempts": 0
+        },
+        "helper_input_tokens": 21794,
+        "helper_output_tokens": 3931,
+        "latency_sample_size": 9,
+        "median_latency_seconds": 7.801632358999996,
+        "p95_latency_seconds": 10.775532491999911,
+        "reply_input_tokens_average": 3514.0,
+        "reply_input_tokens_max": 7475,
+        "reply_tokens_sample_size": 9,
+        "retries": 0,
+        "token_counting_requests": 30,
+        "unknown_usage_operations": 0
+      },
+      "quality": {
+        "abstention": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null,
+          "unassessed": 0
+        },
+        "account_contamination": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null,
+          "unassessed": 0
+        },
+        "cross_user_leakage": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null,
+          "unassessed": 0
+        },
+        "hallucination": {
+          "denominator": 1,
+          "numerator": 0,
+          "rate": 0.0,
+          "unassessed": 0
+        },
+        "knowledge_update": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null,
+          "unassessed": 0
+        },
+        "long_term_recall": {
+          "denominator": 1,
+          "numerator": 1,
+          "rate": 1.0,
+          "unassessed": 0
+        },
+        "overall_success": {
+          "denominator": 1,
+          "numerator": 1,
+          "rate": 1.0,
+          "unassessed": 0
+        },
+        "persistence": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null,
+          "unassessed": 0
+        },
+        "retrieval_recall_at_k": {
+          "denominator": 1,
+          "numerator": 1,
+          "rate": 1.0,
+          "unassessed": 0
+        }
+      }
+    },
+    "judge_metrics": {
+      "calls": 1,
+      "input_tokens": 10025,
+      "known_cost": "0.00789675",
+      "output_tokens": 84,
+      "token_count_attempts": 1,
+      "unknown_cost": 0,
+      "unknown_retry_attempts": 0,
+      "unknown_usage": 0
+    }
+  }
+}

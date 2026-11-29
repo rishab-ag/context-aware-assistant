@@ -1,0 +1,37 @@
+{
+  "maximum": "0.45",
+  "reserved": "0.00761925",
+  "reservations": [
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.00323925",
+      "input_bound": 1247
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.00438",
+      "input_bound": 2768
+    }
+  ],
+  "stopped": false
+}

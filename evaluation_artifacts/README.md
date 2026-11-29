@@ -1,0 +1,3 @@
+# Preserved synthetic evaluation artifacts
+
+These files are exports from the local Docker data volume. They include separate live manifests, results, budgets, reports and synthetic-only diagnostics; they contain no API keys. The SQLite databases and full original directory copies are separately available under the ignored `out/evaluation-artifacts/` archive when present. The volume remains authoritative for the original runs. Scenarios and judge criteria are synthetic and were not independently human-reviewed. Earlier implementation versions are historical and must not be combined with 13.7 quality metrics.
