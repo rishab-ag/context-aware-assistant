@@ -42,3 +42,7 @@ The five-scenario live comparison favored the baseline (4/5 vs 2/5); model extra
 ## Compact evaluation and contact identity (13.5)
 
 Role-labeled account contacts are distinguished from additional account names in the independent raw path, with original-user source checks and conservative ambiguity handling retained. This deliberately limited grammar trades recall for isolation. Separate enforced per-purpose request ceilings produce a lower, still conservative evaluation bound; a ceiling violation stops rather than truncates the run. Compact synthetic scenarios reduce the number of model operations, but are templated and share a generator. Provider token pressure, actual answer quality and whether smaller purpose caps permit every call remain unverified. No paid calls were made.
+
+## Reply output and diagnostics (13.6)
+
+Use identical message-sensitive concise acknowledgment instructions for both systems. Separately cap reply output at 1,024 and helper output at 512; neither changes the 8,000 reply-input limit. Record allowlisted incomplete reason and reasoning-token usage without storing raw responses. The prior failure reported 512 output tokens but did not retain its provider reason, so a token-cap cause is plausible, not proven. Both systems retain the same provider-default reasoning setting. The next evaluation uses zero retries and the per-purpose cost bound; see the frozen run plan.

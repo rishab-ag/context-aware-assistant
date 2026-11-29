@@ -177,3 +177,56 @@ def test_quota_and_billing_errors_are_not_retried(setup, body):
         c.generate_text("x", [{"role": "user", "content": "x"}])
     assert create.call_count == 1
     assert c.telemetry.operations()[-1].retries == 0
+
+
+def test_incomplete_reason_and_usage_survive_restart(setup):
+    c, _, create, path = setup
+    result = response(inp=120, out=512, cached=0, status='incomplete')
+    result.incomplete_details = NS(reason='max_output_tokens')
+    result.usage.output_tokens_details = NS(reasoning_tokens=101)
+    create.return_value = result
+    with pytest.raises(IncompleteResponseError) as err:
+        c.generate_text('system', [{'role':'user','content':'private'}])
+    assert err.value.reason == 'max_output_tokens'
+    op = Telemetry(str(path)).operations()[-1]
+    assert not op.success and op.incomplete_reason == 'max_output_tokens'
+    assert (op.input_tokens, op.output_tokens, op.cached_input_tokens, op.reasoning_tokens) == (120, 512, 0, 101)
+    assert 'private' not in repr(op)
+
+
+def test_incomplete_unknown_reason_does_not_log_provider_content(setup):
+    c, _, create, _ = setup
+    result = response(status='incomplete')
+    result.incomplete_details = NS(reason='untrusted private data')
+    create.return_value = result
+    with pytest.raises(IncompleteResponseError) as err:
+        c.generate_text('system', [{'role':'user','content':'private'}])
+    assert err.value.reason == 'other'
+    assert c.telemetry.operations()[-1].incomplete_reason == 'other'
+
+
+def test_reply_and_helper_output_limits_are_independent(setup):
+    c, _, create, _ = setup
+    c.generate_text('x', [{'role':'user','content':'x'}])
+    assert create.call_args.kwargs['max_output_tokens'] == 1024
+    c.generate_structured('x', [{'role':'user','content':'x'}], Answer, purpose='extraction')
+    assert create.call_args.kwargs['max_output_tokens'] == 512
+    c.generate_structured('x', [{'role':'user','content':'x'}], Answer, purpose='evaluation')
+    assert create.call_args.kwargs['max_output_tokens'] == 512
+
+
+def test_legacy_telemetry_migrates_without_losing_rows(tmp_path):
+    import sqlite3
+    with sqlite3.connect(tmp_path / 'telemetry.sqlite3') as db:
+        db.execute('CREATE TABLE operations (id INTEGER PRIMARY KEY, model TEXT NOT NULL, purpose TEXT NOT NULL, input_tokens INTEGER, output_tokens INTEGER, cached_input_tokens INTEGER, duration_seconds REAL NOT NULL, success INTEGER NOT NULL, estimated_cost TEXT, retries INTEGER NOT NULL, usage_source TEXT)')
+        db.execute("INSERT INTO operations VALUES (1, 'model', 'generation', 20, 5, 0, 1.0, 0, NULL, 0, 'provider')")
+    items = Telemetry(str(tmp_path)).operations()
+    assert len(items) == 1 and items[0].input_tokens == 20 and items[0].incomplete_reason is None
+
+
+def test_response_style_is_shared_across_both_context_modes():
+    from baseline.assistant import INSTRUCTIONS as baseline
+    from pilot.context.history import INSTRUCTIONS as full_history
+    from pilot.context.builder import INSTRUCTIONS as retrieval
+    from pilot.response_style import RESPONSE_STYLE
+    assert all(RESPONSE_STYLE in prompt for prompt in (baseline, full_history, retrieval))

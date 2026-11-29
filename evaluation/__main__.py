@@ -38,7 +38,8 @@ def main(argv=None):
     execute.add_argument('--generation-input-limit', type=int)
     execute.add_argument('--extraction-input-limit', type=int)
     execute.add_argument('--judge-input-limit', type=int)
-    execute.add_argument('--max-output', type=int, default=512)
+    execute.add_argument('--max-output', type=int, default=1024)
+    execute.add_argument('--helper-max-output', type=int, default=512)
     execute.add_argument('--max-retries', type=int, default=0)
     args = p.parse_args(argv)
     if args.command == 'report':
@@ -55,7 +56,7 @@ def main(argv=None):
     if all(v is not None for v in values):
         Pricing(args.input_price, args.cached_input_price, args.output_price)
         cost = estimate(scenarios, systems, input_rate=args.input_price, output_rate=args.output_price,
-                        count_cost=args.count_request_max, cached_input_rate=args.cached_input_price, max_input=args.max_input, max_output=args.max_output, max_retries=args.max_retries, purpose_limits=purpose_limits)
+                        count_cost=args.count_request_max, cached_input_rate=args.cached_input_price, max_input=args.max_input, max_output=args.max_output, max_retries=args.max_retries, purpose_limits=purpose_limits, helper_max_output=args.helper_max_output)
     elif any(v is not None for v in values[:3]):
         p.error('All input, cached-input, output and count-request prices are required together')
     if args.mode == 'dry-run':
@@ -72,10 +73,10 @@ def main(argv=None):
     if args.mode == 'live':
         load_dotenv(override=False)
     pricing = Pricing(args.input_price, args.cached_input_price, args.output_price) if cost else None
-    llm_config = LLMConfig(args.model, args.api_key_env, max_output_tokens=args.max_output, max_retries=args.max_retries, pricing=pricing)
-    config = {'synthetic_diagnostics': args.synthetic_diagnostics, 'model': args.model, 'api_key_env': args.api_key_env, 'max_output_tokens': args.max_output, 'max_retries': args.max_retries, 'purpose_input_limits': purpose_limits, 'pricing': pricing}
+    llm_config = LLMConfig(args.model, args.api_key_env, max_output_tokens=args.max_output, helper_max_output_tokens=args.helper_max_output, max_retries=args.max_retries, pricing=pricing)
+    config = {'synthetic_diagnostics': args.synthetic_diagnostics, 'model': args.model, 'api_key_env': args.api_key_env, 'max_output_tokens': args.max_output, 'helper_max_output_tokens': args.helper_max_output, 'max_retries': args.max_retries, 'purpose_input_limits': purpose_limits, 'pricing': pricing}
     manifest = {'judge_rubric_version': JUDGE_RUBRIC_VERSION, 'synthetic_diagnostics': args.synthetic_diagnostics, 'implementation_version': IMPLEMENTATION_VERSION, 'source_sha256': source_fingerprint(), 'mode': args.mode, 'systems': systems, 'model': args.model, 'api_key_env': args.api_key_env,
-                'max_output_tokens': args.max_output, 'max_input_tokens': args.max_input, 'input_margin': args.input_margin,
+                'max_output_tokens': args.max_output, 'helper_max_output_tokens': args.helper_max_output, 'reasoning_effort': 'provider_default', 'max_input_tokens': args.max_input, 'input_margin': args.input_margin,
                 'max_retries': args.max_retries, 'purpose_input_limits': purpose_limits, 'pricing': {'input': args.input_price, 'cached_input': args.cached_input_price, 'output': args.output_price, 'count_request_max': args.count_request_max},
                 'budget': args.budget, 'estimate': cost, 'seed': None, 'scenarios': [{'name': s['name'], 'sha256': s['sha256']} for s in scenarios]}
     judge = lambda path: Judge(client_factory(path, llm_config) if args.mode == 'mock' else ResponsesClient(str(path), llm_config))

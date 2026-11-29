@@ -237,3 +237,14 @@ def test_purpose_limit_is_enforced_before_generation(tmp_path):
     with pytest.raises(BudgetError):
         guard.before(config, 'extraction', params)
     assert guard.reserved == 0
+
+
+def test_estimate_separate_reply_and_helper_output_limits():
+    scenario = {'events': [{'type':'msg'}, {'type':'probe'}]}
+    result = estimate([scenario], ['baseline','proposed'], input_rate='0.75', output_rate='4.5', count_cost='0', max_input=20000, max_output=1024, helper_max_output=512, max_retries=0, purpose_limits={'generation':9024,'extraction':15000,'evaluation':20000})
+    assert result['purpose_bounds']['generation']['max_output'] == 1024
+    assert result['purpose_bounds']['extraction']['max_output'] == 512
+    assert result['purpose_bounds']['evaluation']['max_output'] == 512
+    assert result['purpose_bounds']['generation']['attempts'] == 4
+    assert result['purpose_bounds']['extraction']['attempts'] == 4
+    assert result['purpose_bounds']['evaluation']['attempts'] == 2

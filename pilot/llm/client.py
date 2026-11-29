@@ -47,7 +47,11 @@ class NetworkError(ProviderError): pass
 class CountError(ProviderError): pass
 class InvalidResponseError(LLMError): pass
 class RefusalError(LLMError): pass
-class IncompleteResponseError(LLMError): pass
+class IncompleteResponseError(LLMError):
+    def __init__(self, reason: str | None):
+        super().__init__("Provider response was incomplete")
+        self.reason = reason
+
 class TokenBudgetError(LLMError): pass
 
 
@@ -78,6 +82,7 @@ class LLMConfig:
     max_retries: int = 2
     backoff_seconds: float = 0.5
     pricing: Pricing | None = None
+    helper_max_output_tokens: int = 512
 
     def __post_init__(self) -> None:
         import math
@@ -85,6 +90,8 @@ class LLMConfig:
             raise ConfigurationError("model and api_key_env are required")
         if type(self.max_output_tokens) is not int or self.max_output_tokens < 1:
             raise ConfigurationError("max_output_tokens must be positive")
+        if type(self.helper_max_output_tokens) is not int or self.helper_max_output_tokens < 1:
+            raise ConfigurationError("helper_max_output_tokens must be positive")
         if type(self.max_retries) is not int or not 0 <= self.max_retries <= 5:
             raise ConfigurationError("max_retries must be between 0 and 5")
         if not isinstance(self.timeout_seconds, (int, float)) or not math.isfinite(self.timeout_seconds) or self.timeout_seconds <= 0:
@@ -206,24 +213,29 @@ class ResponsesClient:
         count = self._preflight(request)
         if purpose == "generation" and count > MAX_REPLY_INPUT_TOKENS:
             raise TokenBudgetError("Input exceeds 8000 tokens")
-        generation = {**request, "max_output_tokens": self.config.max_output_tokens, "store": False}
+        generation = {**request, "max_output_tokens": self.config.max_output_tokens if purpose == "generation" else self.config.helper_max_output_tokens, "store": False}
         started = time.monotonic()
         response, retries = self._request(self.client.responses.create, generation, purpose)
-        inp = out = cached = None
+        inp = out = cached = reasoning_tokens = incomplete_reason = None
         success = False
         try:
-            usage = response.usage
-            inp, out = usage.input_tokens, usage.output_tokens
-            if type(inp) is not int or inp < 0 or type(out) is not int or out < 0:
-                raise InvalidResponseError("Provider usage unavailable or invalid")
+            usage = getattr(response, "usage", None)
+            inp, out = getattr(usage, "input_tokens", None), getattr(usage, "output_tokens", None)
             details = getattr(usage, "input_tokens_details", None)
             cached = getattr(details, "cached_tokens", None)
+            reason_details = getattr(usage, "output_tokens_details", None)
+            candidate_reasoning = getattr(reason_details, "reasoning_tokens", None)
+            reasoning_tokens = candidate_reasoning if type(candidate_reasoning) is int and candidate_reasoning >= 0 else None
+            if response.status != "completed":
+                raw_reason = getattr(getattr(response, "incomplete_details", None), "reason", None)
+                incomplete_reason = raw_reason if raw_reason in ("max_output_tokens", "max_messages", "content_filter", "steered") else ("other" if raw_reason is not None else None)
+                raise IncompleteResponseError(incomplete_reason)
+            if type(inp) is not int or inp < 0 or type(out) is not int or out < 0:
+                raise InvalidResponseError("Provider usage unavailable or invalid")
             if cached is not None and (type(cached) is not int or not 0 <= cached <= inp):
                 raise InvalidResponseError("Invalid cached usage")
             if purpose == "generation" and inp > MAX_REPLY_INPUT_TOKENS:
                 raise TokenBudgetError("Provider reported an input budget violation")
-            if response.status != "completed":
-                raise IncompleteResponseError("Provider response was not completed")
             for item in response.output:
                 for part in getattr(item, "content", []):
                     if getattr(part, "type", None) == "refusal":
@@ -243,7 +255,7 @@ class ResponsesClient:
         except AttributeError as exc:
             raise InvalidResponseError("Provider response missing required fields") from exc
         finally:
-            self.telemetry.record(Operation(self.config.model, purpose, inp, out, cached, time.monotonic() - started, success, _cost(self.config.pricing, inp, out, cached), retries, "provider" if inp is not None else None))
+            self.telemetry.record(Operation(self.config.model, purpose, inp, out, cached, time.monotonic() - started, success, _cost(self.config.pricing, inp, out, cached), retries, "provider" if inp is not None else None, incomplete_reason, reasoning_tokens))
 
     def generate_text(self, instructions: str, messages: list[dict[str, str]]) -> Result:
         return self._generate(instructions, messages, "generation", None)[0]

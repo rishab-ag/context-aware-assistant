@@ -16,6 +16,8 @@ class Operation:
     estimated_cost: str | None
     retries: int
     usage_source: str | None
+    incomplete_reason: str | None = None
+    reasoning_tokens: int | None = None
 
 
 class Telemetry:
@@ -30,6 +32,11 @@ class Telemetry:
                 duration_seconds REAL NOT NULL, success INTEGER NOT NULL,
                 estimated_cost TEXT, retries INTEGER NOT NULL, usage_source TEXT
             )""")
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(operations)")}
+            if "incomplete_reason" not in columns:
+                conn.execute("ALTER TABLE operations ADD COLUMN incomplete_reason TEXT")
+            if "reasoning_tokens" not in columns:
+                conn.execute("ALTER TABLE operations ADD COLUMN reasoning_tokens INTEGER")
 
     def record_budget_violation(self) -> None:
         with sqlite3.connect(self.path, timeout=5) as conn:
@@ -43,9 +50,9 @@ class Telemetry:
 
     def record(self, operation: Operation) -> None:
         with sqlite3.connect(self.path, timeout=5) as conn:
-            conn.execute("INSERT INTO operations (model, purpose, input_tokens, output_tokens, cached_input_tokens, duration_seconds, success, estimated_cost, retries, usage_source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (operation.model, operation.purpose, operation.input_tokens, operation.output_tokens, operation.cached_input_tokens, operation.duration_seconds, operation.success, operation.estimated_cost, operation.retries, operation.usage_source))
+            conn.execute("INSERT INTO operations (model, purpose, input_tokens, output_tokens, cached_input_tokens, duration_seconds, success, estimated_cost, retries, usage_source, incomplete_reason, reasoning_tokens) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (operation.model, operation.purpose, operation.input_tokens, operation.output_tokens, operation.cached_input_tokens, operation.duration_seconds, operation.success, operation.estimated_cost, operation.retries, operation.usage_source, operation.incomplete_reason, operation.reasoning_tokens))
 
     def operations(self) -> list[Operation]:
         with sqlite3.connect(self.path, timeout=5) as conn:
-            rows = conn.execute("SELECT model, purpose, input_tokens, output_tokens, cached_input_tokens, duration_seconds, success, estimated_cost, retries, usage_source FROM operations ORDER BY id").fetchall()
+            rows = conn.execute("SELECT model, purpose, input_tokens, output_tokens, cached_input_tokens, duration_seconds, success, estimated_cost, retries, usage_source, incomplete_reason, reasoning_tokens FROM operations ORDER BY id").fetchall()
         return [Operation(*row[:6], bool(row[6]), *row[7:]) for row in rows]

@@ -1,0 +1,12 @@
+{
+  "model": "gpt-5.4-mini",
+  "measurement": "OpenAI Responses input-token counting endpoint; no generation, extraction or judging",
+  "scenario_sha256": "bd4852d91de92e67b8bb40ee165261dd5248e4834afcee683d1e5d671a693698",
+  "baseline_complete_user_only": 10127,
+  "baseline_without_first_user_only": 10056,
+  "proposed_complete_user_only": 10110,
+  "extraction_week_4_user_only_empty_identities": 3658,
+  "extraction_week_5_user_only_empty_identities": 3754,
+  "judge_empty_answer": 9982,
+  "limitations": "Full requests include the historical user messages and probe, but no generated assistant messages. Extraction examples include user-only same-session context and empty known identities; judge uses all prior user evidence with an empty answer. Actual runtime helper inputs and provider counts will differ."
+}

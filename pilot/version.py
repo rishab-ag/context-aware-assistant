@@ -2,7 +2,7 @@
 from hashlib import sha256
 from pathlib import Path
 
-IMPLEMENTATION_VERSION = "13.5-compact-evaluation-v1"
+IMPLEMENTATION_VERSION = "13.6-bounded-output-v1"
 
 
 def source_fingerprint() -> str:

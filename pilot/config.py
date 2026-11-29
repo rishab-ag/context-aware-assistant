@@ -22,6 +22,7 @@ def parse_config(config: dict | None) -> LLMConfig | None:
             pricing = Pricing(**pricing)
         return LLMConfig(model=config.get("model"), api_key_env=config.get("api_key_env"),
                          max_output_tokens=config.get("max_output_tokens", 1024),
+                         helper_max_output_tokens=config.get("helper_max_output_tokens", 512),
                          timeout_seconds=config.get("timeout_seconds", 30),
                          max_retries=config.get("max_retries", 2),
                          backoff_seconds=config.get("backoff_seconds", 0.5), pricing=pricing)
