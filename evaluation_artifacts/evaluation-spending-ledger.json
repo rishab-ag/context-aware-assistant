@@ -130,11 +130,47 @@
       "unknown_retry_attempts": 0,
       "guard_reserved": "0.12668775",
       "reuse_for_final_evaluation": true
+    },
+    {
+      "scenarios": [
+        {
+          "name": "02_account_contamination.jsonl",
+          "sha256": "4582c9449877d18220f6de244567ce472479a1794ee3cc6f909747d273ab0c1e"
+        },
+        {
+          "name": "03_cross_user.jsonl",
+          "sha256": "3a550e9753ee227d393f32c99dd48b17827f2751fbfdef69221e58215d0542fb"
+        },
+        {
+          "name": "04_correction.jsonl",
+          "sha256": "0cbd025a7244794c2a77b175872e6facec8802b480b9960c0d478117f3cf276b"
+        },
+        {
+          "name": "06_unknown.jsonl",
+          "sha256": "31e10c7460a253eb82783b56784ddc9083e14224ff4bc50fed1101fd4e479ae8"
+        },
+        {
+          "name": "02_holdout.jsonl",
+          "sha256": "6d29726c53194e3d40d2ced2138d3c3d719477aa360123a143e29d3a773175e0"
+        }
+      ],
+      "status": "complete",
+      "mode": "live",
+      "result_directory": "/data/final-137-stage-a",
+      "implementation_version": "13.7-extraction-degradation-v1",
+      "source_sha256": "1b11805c7b287471420ada372e05df5f0666b54b05cb9f198982256fd65b9d11",
+      "model_calls": 53,
+      "token_counting_requests": 83,
+      "known_estimated_cost": "0.09486315",
+      "unknown_model_cost_operations": 0,
+      "unknown_retry_attempts": 0,
+      "guard_reserved": "0.31166025",
+      "reuse_for_final_evaluation": true
     }
   ],
-  "known_evaluation_estimated_cost": "0.18478875",
+  "known_evaluation_estimated_cost": "0.27965190",
   "earlier_known_validation_estimated_cost": "0.000834",
-  "known_project_estimated_cost_subtotal": "0.18562275",
+  "known_project_estimated_cost_subtotal": "0.28048590",
   "unknown_charges": "Earlier failed HTTP 429 requests and any other unrecorded project charges; provider billing not reconciled.",
   "token_counting_pricing": "OpenAI documents Responses input-token counting as free; telemetry leaves individual count costs unknown."
 }

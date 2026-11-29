@@ -1,0 +1,687 @@
+{
+  "maximum": "0.93",
+  "reserved": "0.31166025",
+  "reservations": [
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.00555975",
+      "input_bound": 1269
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.0056265",
+      "input_bound": 1358
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "evaluation",
+      "maximum": "0.00329475",
+      "input_bound": 1321
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.0055545",
+      "input_bound": 1262
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.00555375",
+      "input_bound": 1261
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "evaluation",
+      "maximum": "0.00331125",
+      "input_bound": 1343
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.0055545",
+      "input_bound": 1262
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.00561825",
+      "input_bound": 1347
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.005679",
+      "input_bound": 1428
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "evaluation",
+      "maximum": "0.0033015",
+      "input_bound": 1330
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.00555375",
+      "input_bound": 1261
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "evaluation",
+      "maximum": "0.003318",
+      "input_bound": 1352
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.00558675",
+      "input_bound": 1305
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.0067215",
+      "input_bound": 2818
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.00784725",
+      "input_bound": 4319
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.008961",
+      "input_bound": 5804
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.01006725",
+      "input_bound": 7279
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.0111915",
+      "input_bound": 8778
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.0112935",
+      "input_bound": 8914
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "evaluation",
+      "maximum": "0.0085635",
+      "input_bound": 8346
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "extraction",
+      "maximum": "0.0037995",
+      "input_bound": 1994
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.0055215",
+      "input_bound": 1218
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "extraction",
+      "maximum": "0.00395175",
+      "input_bound": 2197
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.0055905",
+      "input_bound": 1310
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "extraction",
+      "maximum": "0.00379425",
+      "input_bound": 1987
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.00551625",
+      "input_bound": 1211
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "extraction",
+      "maximum": "0.0037935",
+      "input_bound": 1986
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.00551625",
+      "input_bound": 1211
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "evaluation",
+      "maximum": "0.00331425",
+      "input_bound": 1347
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "extraction",
+      "maximum": "0.00379425",
+      "input_bound": 1987
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.00551625",
+      "input_bound": 1211
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "extraction",
+      "maximum": "0.003855",
+      "input_bound": 2068
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.005583",
+      "input_bound": 1300
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "extraction",
+      "maximum": "0.003885",
+      "input_bound": 2108
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.00564825",
+      "input_bound": 1387
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "extraction",
+      "maximum": "0.0037935",
+      "input_bound": 1986
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.00551625",
+      "input_bound": 1211
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "evaluation",
+      "maximum": "0.0033135",
+      "input_bound": 1346
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "extraction",
+      "maximum": "0.003828",
+      "input_bound": 2032
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.00555",
+      "input_bound": 1256
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "extraction",
+      "maximum": "0.004896",
+      "input_bound": 3456
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.006687",
+      "input_bound": 2772
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "extraction",
+      "maximum": "0.004902",
+      "input_bound": 3464
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.00779175",
+      "input_bound": 4245
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "extraction",
+      "maximum": "0.00488925",
+      "input_bound": 3447
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.00888375",
+      "input_bound": 5701
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "extraction",
+      "maximum": "0.00488175",
+      "input_bound": 3437
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.00996825",
+      "input_bound": 7147
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "extraction",
+      "maximum": "0.00489975",
+      "input_bound": 3461
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.01107075",
+      "input_bound": 8617
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "extraction",
+      "maximum": "0.0038595",
+      "input_bound": 2074
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "generation",
+      "maximum": "0.01113375",
+      "input_bound": 8701
+    },
+    {
+      "purpose": "token_counting",
+      "maximum": "0",
+      "input_bound": null
+    },
+    {
+      "purpose": "evaluation",
+      "maximum": "0.00855825",
+      "input_bound": 8339
+    }
+  ],
+  "stopped": false
+}
