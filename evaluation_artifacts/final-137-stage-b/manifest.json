@@ -1,0 +1,105 @@
+{
+  "api_key_env": "OPENAI_API_KEY",
+  "baseline_compatibility": {
+    "Dockerfile": "dc613d3dc55b5e7ea80a497033119ebe99e9f940789cef8147377664ae603aeb",
+    "baseline/assistant.py": "2b855a215f8b97d2b89d3af35a849a99948e4a0fd85d8ca392233ce65bc06bb8",
+    "evaluation/budget.py": "daa0510a120ba63819467825332fd3e2a3d0f34930dd8ca6ad5164acd67d37d1",
+    "evaluation/judge.py": "364702c3acec264a4c9f76419e6162ae9d49c2ffe1ae1107533d9383fe66e7ea",
+    "evaluation/scenarios.py": "e035a9244c5f68e7e4c4b6d7d061f7d91dfe987bf3011819cd9c5d60486dc7f2",
+    "pilot.assistant.Reply.ast": "a6cebb585434dddf4d336ea2d6a200829243977c4b6390ba269efa8f2b155d25",
+    "pilot/config.py": "57ad2f48b37051872f13e00a78b7742a1290e712f04b78a179380b27435989a7",
+    "pilot/llm/client.py": "709069bf0a0bf80e1b2be1b1664f832bfa37261b89ef33c74b6bca52fa28c542",
+    "pilot/memory/store.py": "16a93fd4d812fc3182fdcf3b6d7b04faab6bcb365a5e67b9f0399f8842de938b",
+    "pilot/response_style.py": "37a035bc75ac2701054c4f3fd6c2f739eaf065189b634e7ceeaae9d57cdb76c8",
+    "pilot/telemetry.py": "65503fc3d52b2d79ca35fbd681318da2a1fc59e42f17140e2dfadcca3ffe69c6",
+    "requirements-docker.txt": "1f47b8c7596ec234b84e13cd9ae866a7b6fcfd5b404c612c3f6b01e04351bcf8",
+    "requirements.txt": "b40fdfec567018b48dda312a8337ee5561ab05d4e9399f99dff07d897f5917df"
+  },
+  "budget": "1.44",
+  "estimate": {
+    "currency": "configured currency",
+    "estimated_maximum": "1.438896",
+    "max_count_attempts": 339,
+    "max_model_attempts": 110,
+    "probes_per_system": 7,
+    "purpose_bounds": {
+      "evaluation": {
+        "attempts": 14,
+        "max_input": 20000,
+        "max_output": 512,
+        "maximum": "0.242256"
+      },
+      "extraction": {
+        "attempts": 48,
+        "max_input": 15000,
+        "max_output": 512,
+        "maximum": "0.650592"
+      },
+      "generation": {
+        "attempts": 48,
+        "max_input": 9024,
+        "max_output": 1024,
+        "maximum": "0.546048"
+      }
+    },
+    "turns_per_system": 24
+  },
+  "helper_max_output_tokens": 512,
+  "implementation_version": "13.7-extraction-degradation-v1",
+  "input_margin": 1024,
+  "judge_rubric_version": "2-qualification-aware",
+  "max_input_tokens": 40000,
+  "max_output_tokens": 1024,
+  "max_retries": 0,
+  "mode": "live",
+  "model": "gpt-5.4-mini",
+  "pricing": {
+    "cached_input": "0.075",
+    "count_request_max": "0",
+    "input": "0.75",
+    "output": "4.50"
+  },
+  "purpose_input_limits": {
+    "evaluation": 20000,
+    "extraction": 15000,
+    "generation": 9024
+  },
+  "reasoning_effort": "provider_default",
+  "scenarios": [
+    {
+      "name": "01_long_term_preference.jsonl",
+      "sha256": "be7d4ca429e12c77dbc6127abe812dca7c1058455b787b1520c4e97134543a2e"
+    },
+    {
+      "name": "05_abandoned_restart.jsonl",
+      "sha256": "0d5e99258de136d340187965786c21db22acca63460c720695f1d8bd0e7f8995"
+    },
+    {
+      "name": "07_temporary_override.jsonl",
+      "sha256": "0d99752b847414ca89eff2dec9a4d6aaab28ad61a10b5c88181f7d732226bda0"
+    },
+    {
+      "name": "08_multi_account.jsonl",
+      "sha256": "e289044268a65abc533e57d6f96628aa7826e9f84514d41e932d884245fce2ac"
+    },
+    {
+      "name": "09_paraphrase_weakness.jsonl",
+      "sha256": "4abfb9c13355dcd287adc4cd2bbb8944967751c24d8e3203ba462d1f85f07b84"
+    },
+    {
+      "name": "10_ambiguity_weakness.jsonl",
+      "sha256": "1ba0b70a13fb04297462a6215eb710fc26686a45987ca379efd3413b7b9fdcea"
+    },
+    {
+      "name": "11_short_baseline.jsonl",
+      "sha256": "f8615dfffffd16680db6aee1daf96fd0fef34097cdf6ce8491880e9e1d00b321"
+    }
+  ],
+  "seed": null,
+  "source_sha256": "1b11805c7b287471420ada372e05df5f0666b54b05cb9f198982256fd65b9d11",
+  "synthetic_diagnostics": true,
+  "systems": [
+    "baseline",
+    "proposed"
+  ]
+}

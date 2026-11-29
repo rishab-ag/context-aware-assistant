@@ -166,11 +166,55 @@
       "unknown_retry_attempts": 0,
       "guard_reserved": "0.31166025",
       "reuse_for_final_evaluation": true
+    },
+    {
+      "scenarios": [
+        {
+          "name": "01_long_term_preference.jsonl",
+          "sha256": "be7d4ca429e12c77dbc6127abe812dca7c1058455b787b1520c4e97134543a2e"
+        },
+        {
+          "name": "05_abandoned_restart.jsonl",
+          "sha256": "0d5e99258de136d340187965786c21db22acca63460c720695f1d8bd0e7f8995"
+        },
+        {
+          "name": "07_temporary_override.jsonl",
+          "sha256": "0d99752b847414ca89eff2dec9a4d6aaab28ad61a10b5c88181f7d732226bda0"
+        },
+        {
+          "name": "08_multi_account.jsonl",
+          "sha256": "e289044268a65abc533e57d6f96628aa7826e9f84514d41e932d884245fce2ac"
+        },
+        {
+          "name": "09_paraphrase_weakness.jsonl",
+          "sha256": "4abfb9c13355dcd287adc4cd2bbb8944967751c24d8e3203ba462d1f85f07b84"
+        },
+        {
+          "name": "10_ambiguity_weakness.jsonl",
+          "sha256": "1ba0b70a13fb04297462a6215eb710fc26686a45987ca379efd3413b7b9fdcea"
+        },
+        {
+          "name": "11_short_baseline.jsonl",
+          "sha256": "f8615dfffffd16680db6aee1daf96fd0fef34097cdf6ce8491880e9e1d00b321"
+        }
+      ],
+      "status": "complete",
+      "mode": "live",
+      "result_directory": "/data/final-137-stage-b",
+      "implementation_version": "13.7-extraction-degradation-v1",
+      "source_sha256": "1b11805c7b287471420ada372e05df5f0666b54b05cb9f198982256fd65b9d11",
+      "model_calls": 85,
+      "token_counting_requests": 133,
+      "known_estimated_cost": "0.06447000",
+      "unknown_model_cost_operations": 0,
+      "unknown_retry_attempts": 0,
+      "guard_reserved": "0.41031150",
+      "reuse_for_final_evaluation": true
     }
   ],
-  "known_evaluation_estimated_cost": "0.27965190",
+  "known_evaluation_estimated_cost": "0.34412190",
   "earlier_known_validation_estimated_cost": "0.000834",
-  "known_project_estimated_cost_subtotal": "0.28048590",
+  "known_project_estimated_cost_subtotal": "0.34495590",
   "unknown_charges": "Earlier failed HTTP 429 requests and any other unrecorded project charges; provider billing not reconciled.",
   "token_counting_pricing": "OpenAI documents Responses input-token counting as free; telemetry leaves individual count costs unknown."
 }

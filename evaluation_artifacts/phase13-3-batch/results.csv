@@ -1,6 +1,0 @@
-scenario,event,baseline_status,baseline_passed,baseline_input_tokens,proposed_status,proposed_passed,proposed_input_tokens
-01_long_term_preference.jsonl,13,completed,True,1206,completed,False,323
-02_account_contamination.jsonl,2,completed,True,316,completed,True,743
-05_abandoned_restart.jsonl,4,completed,True,301,completed,False,566
-09_paraphrase_weakness.jsonl,2,completed,False,422,completed,False,498
-11_short_baseline.jsonl,2,completed,True,279,completed,True,326

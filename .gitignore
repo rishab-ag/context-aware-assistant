@@ -25,3 +25,7 @@ out/
 private/
 
 .python/
+
+# Regenerable evaluation exports; final JSON evidence remains trackable.
+evaluation_artifacts/**/results.csv
+evaluation_artifacts/**/report.md

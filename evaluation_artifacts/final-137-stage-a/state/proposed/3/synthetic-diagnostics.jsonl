@@ -1,3 +1,0 @@
-{"event": "validated_extraction", "response": {"analysis": {"account_references": ["Nimbus"], "intent": "question", "topics": ["Nimbus", "pilot", "begin"], "historical": true, "temporary_scope": null}, "memories": []}}
-{"event": "extraction", "message_id": 1, "validated": {"analysis": {"account_references": ["Nimbus"], "intent": "question", "topics": ["Nimbus", "pilot", "begin"], "historical": true, "temporary_scope": null}, "candidates": [], "rejected": []}, "decisions": []}
-{"event": "context_mode", "mode": "full_history", "reason": "complete_history_fits", "input_tokens": 187, "history_message_ids": [], "request_sha256": "66d2a33a23d431a35a2b1d17f848a04fc1b0785dd1df1d801dbf447c62d2f861"}

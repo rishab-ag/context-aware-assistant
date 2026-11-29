@@ -1,4 +1,6 @@
-# Remaining comparative evaluation plan
+# Historical comparative evaluation plan
+
+**Historical planning record:** both batches were subsequently completed. See [final comparison](final-comparison.md) for current results and `evaluation_artifacts/evaluation-spending-ledger.json` for spending. Do not rerun completed batches.
 
 Freeze: 13.7 source SHA-256 `1b11805c7b287471420ada372e05df5f0666b54b05cb9f198982256fd65b9d11`; model `gpt-5.4-mini`; judge `2-qualification-aware`; both systems' response limit 1,024, helper limit 512, zero retries. Preserve each system's own responses and independent state. Prior 13.3 results are historical and incompatible with 13.7; they are not reused for final-version metrics. The separately run 13.6 baseline and 13.7 proposed results for the revised pressure scenario are already validated by the comparator and must not be replayed merely to obtain another score.
 

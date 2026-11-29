@@ -1,6 +1,0 @@
-scenario,event,baseline_status,baseline_passed,baseline_input_tokens,proposed_status,proposed_passed,proposed_input_tokens
-02_account_contamination.jsonl,2,completed,True,334,completed,True,286
-02_holdout.jsonl,20,completed,True,7890,completed,True,7677
-03_cross_user.jsonl,3,completed,True,237,completed,True,187
-04_correction.jsonl,3,completed,True,404,completed,True,363
-06_unknown.jsonl,1,completed,True,237,completed,True,187
