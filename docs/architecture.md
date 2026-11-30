@@ -101,7 +101,7 @@ The image checks SQLite FTS5 during build, includes pytest, and defaults to dete
 
 `python -m pilot.runtime` or `initialize_runtime()` explicitly loads an optional `.env` with python-dotenv, preserving variables already present in the environment. It accepts `PILOT_MODEL` or the legacy `PILOT_LIVE_MODEL`, and the environment variable named by `PILOT_API_KEY_ENV` (default `OPENAI_API_KEY`). It initializes the application, memory schema and telemetry databases without a model request. `PILOT_DATA_DIR` selects storage; native execution defaults to `data`, while Compose supplies `/data` unless overridden. The assignment's explicit `Assistant(data_dir, config)` contract is unchanged. Optional configured pricing requires all three rates; missing pricing remains unknown. Compose forwards optional `.env` values at runtime and does not copy the file into the image.
 
-Earlier live attempts returned HTTP 429. The subsequently approved `gpt-5.4-mini` text and extraction tests passed; preflight input counts matched provider input usage in those two calls. See `docs/live-validation.md` for measured usage and cost limitations.
+Earlier live attempts returned HTTP 429. The subsequently approved `gpt-5.4-mini` text and extraction tests passed; preflight input counts matched provider input usage in those two calls. These are historical live validations; the [final comparison](final-comparison.md) records measured evaluation usage.
 
 ## Account-aware retrieval
 
@@ -163,7 +163,7 @@ Existing rows and source quotations remain intact. Existing databases receive a 
 
 The previous audit benchmark reported 292.238 ms median and 302.209 ms p95. The revised implementation measured 347.849 ms median and 447.908 ms p95 on the same synthetic 2,700-message/2,700-memory workload, 30 queries; database size was 3,567,616 bytes. These single local runs indicate a performance cost, not a production guarantee. Native Python 3.12.16 and Docker tests passed; Python 3.11 was not available. A clean isolated Python 3.12 installation from `requirements.txt` passed import and `pip check` validation. No paid calls were made.
 
-The staged [evaluation plan](evaluation-plan.md) records official OpenAI prices, offline estimates, scenarios, commands and limitations. The per-run guard is not a project-wide spending ledger; completed results can be retained, but interrupted scenarios do not resume automatically. Live comparisons are preserved separately by implementation version; see the audit.
+The historical [evaluation plan](final-evaluation-plan.md) records official OpenAI prices, offline estimates, scenarios, commands and limitations. The per-run guard is not a project-wide spending ledger; completed results can be retained, but interrupted scenarios do not resume automatically. Live comparisons are preserved separately by implementation version; see the audit.
 
 ## Event retention and raw fallback (implementation 13.2-event-retention-v1)
 

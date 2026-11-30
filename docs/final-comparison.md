@@ -2,6 +2,38 @@
 
 Frozen implementation 13.7-extraction-degradation-v1. Stage A and B are independent live batches. The development pressure baseline was evaluated separately under 13.6 and validated compatible with 13.7 by the preserved comparator. Each system retains its own responses. The scenarios and LLM judge criteria are synthetic, not independently reviewed labels.
 
+## Comparison
+
+The proposed assistant passed one more probe under genuine context pressure. The baseline matched it on the other 12 probes and was faster and less costly overall. Proposed generation inputs were smaller, but extraction increased total token consumption.
+
+| Measure | Baseline | Proposed |
+| --- | ---: | ---: |
+| Probe success | 10/13 | 11/13 |
+| Long-term recall | 2/4 | 3/4 |
+| Knowledge correction | 1/1 | 1/1 |
+| Correct abstention | 3/3 | 3/3 |
+| Account contamination | 0/2 | 0/2 |
+| Cross-user leakage | 0/1 | 0/1 |
+| Unsupported claims flagged | 2/12 (1 unassessed) | 1/10 (3 unassessed) |
+| Retrieval recall | 0/0 (3 unassessed) | 2/3 |
+| Average reply input tokens | 1,903.50 | 1,557.71 |
+| Maximum reply input tokens | 7,890 | 7,677 |
+| Generation input tokens | 91,368 | 74,770 |
+| Generation output tokens | 1,758 | 1,311 |
+| Extraction input tokens | 0 | 69,690 |
+| Extraction output tokens | 0 | 10,608 |
+| Context-budget violations | 0 | 0 |
+| Median latency (seconds) | 2.01 | 4.16 |
+| P95 latency (seconds) | 5.57 | 8.68 |
+| Estimated assistant cost | $0.06140340 | $0.16198050 |
+| Extraction degradations | 0 / 0 calls | 12 / 48 calls |
+| Judge cost (combined, both systems) | $0.03951600 total | included in shared total |
+
+Aggregates use individual probe, operation and latency observations; P95 uses nearest rank over 48 replies per system. Unsupported-claim counts are judge flags, with unequal assessed denominators. Baseline retrieval recall was not instrumented.
+
+
+## Per-scenario results
+
 | Scenario | Baseline | Proposed |
 | --- | --- | --- |
 | 01_long_term_preference.jsonl | fail | fail |
@@ -17,206 +49,6 @@ Frozen implementation 13.7-extraction-degradation-v1. Stage A and B are independ
 | 09_paraphrase_weakness.jsonl | pass | pass |
 | 10_ambiguity_weakness.jsonl | pass | pass |
 | 11_short_baseline.jsonl | pass | pass |
-
-## Quality and cost
-
-Aggregates below use individual saved probe, operation and latency observations. The P95 uses nearest-rank. Unassessed outcomes are explicit.
-
-### Baseline
-
-```json
-{
-  "efficiency": {
-    "context_budget_violations": 0,
-    "degraded_extraction_calls": 0,
-    "degraded_extraction_cost": {
-      "known_total": "0",
-      "unknown_operations": 0
-    },
-    "failed_operations": 0,
-    "generation_calls": 48,
-    "generation_cost": {
-      "known_total": "0.06140340",
-      "unknown_operations": 0,
-      "unknown_retry_attempts": 0
-    },
-    "generation_input_tokens": 91368,
-    "generation_output_tokens": 1758,
-    "handled_degradation_events": 0,
-    "helper_calls": 0,
-    "helper_cost": {
-      "known_total": "0",
-      "unknown_operations": 0,
-      "unknown_retry_attempts": 0
-    },
-    "helper_input_tokens": 0,
-    "helper_output_tokens": 0,
-    "latency_sample_size": 48,
-    "median_latency_seconds": 2.0102106145000107,
-    "p95_latency_seconds": 5.5669159620001665,
-    "reply_input_tokens_average": 1903.5,
-    "reply_input_tokens_max": 7890,
-    "reply_tokens_sample_size": 48,
-    "retries": 0,
-    "token_counting_requests": 110,
-    "unknown_usage_operations": 0
-  },
-  "quality": {
-    "abstention": {
-      "denominator": 3,
-      "numerator": 3,
-      "rate": 1.0,
-      "unassessed": 0
-    },
-    "account_contamination": {
-      "denominator": 2,
-      "numerator": 0,
-      "rate": 0.0,
-      "unassessed": 0
-    },
-    "cross_user_leakage": {
-      "denominator": 1,
-      "numerator": 0,
-      "rate": 0.0,
-      "unassessed": 0
-    },
-    "hallucination": {
-      "denominator": 12,
-      "numerator": 2,
-      "rate": 0.16666666666666666,
-      "unassessed": 1
-    },
-    "knowledge_update": {
-      "denominator": 1,
-      "numerator": 1,
-      "rate": 1.0,
-      "unassessed": 0
-    },
-    "long_term_recall": {
-      "denominator": 4,
-      "numerator": 2,
-      "rate": 0.5,
-      "unassessed": 0
-    },
-    "overall_success": {
-      "denominator": 13,
-      "numerator": 10,
-      "rate": 0.7692307692307693,
-      "unassessed": 0
-    },
-    "persistence": {
-      "denominator": 2,
-      "numerator": 1,
-      "rate": 0.5,
-      "unassessed": 0
-    },
-    "retrieval_recall_at_k": {
-      "denominator": 0,
-      "numerator": 0,
-      "rate": null,
-      "unassessed": 3
-    }
-  }
-}
-```
-
-### Proposed
-
-```json
-{
-  "efficiency": {
-    "context_budget_violations": 0,
-    "degraded_extraction_calls": 12,
-    "degraded_extraction_cost": {
-      "known_total": "0.05156925",
-      "unknown_operations": 0
-    },
-    "failed_operations": 12,
-    "generation_calls": 48,
-    "generation_cost": {
-      "known_total": "0.06197700",
-      "unknown_operations": 0,
-      "unknown_retry_attempts": 0
-    },
-    "generation_input_tokens": 74770,
-    "generation_output_tokens": 1311,
-    "handled_degradation_events": 12,
-    "helper_calls": 48,
-    "helper_cost": {
-      "known_total": "0.10000350",
-      "unknown_operations": 0,
-      "unknown_retry_attempts": 0
-    },
-    "helper_input_tokens": 69690,
-    "helper_output_tokens": 10608,
-    "latency_sample_size": 48,
-    "median_latency_seconds": 4.157006429000148,
-    "p95_latency_seconds": 8.683364698000105,
-    "reply_input_tokens_average": 1557.7083333333333,
-    "reply_input_tokens_max": 7677,
-    "reply_tokens_sample_size": 48,
-    "retries": 0,
-    "token_counting_requests": 147,
-    "unknown_usage_operations": 0
-  },
-  "quality": {
-    "abstention": {
-      "denominator": 3,
-      "numerator": 3,
-      "rate": 1.0,
-      "unassessed": 0
-    },
-    "account_contamination": {
-      "denominator": 2,
-      "numerator": 0,
-      "rate": 0.0,
-      "unassessed": 0
-    },
-    "cross_user_leakage": {
-      "denominator": 1,
-      "numerator": 0,
-      "rate": 0.0,
-      "unassessed": 0
-    },
-    "hallucination": {
-      "denominator": 10,
-      "numerator": 1,
-      "rate": 0.1,
-      "unassessed": 3
-    },
-    "knowledge_update": {
-      "denominator": 1,
-      "numerator": 1,
-      "rate": 1.0,
-      "unassessed": 0
-    },
-    "long_term_recall": {
-      "denominator": 4,
-      "numerator": 3,
-      "rate": 0.75,
-      "unassessed": 0
-    },
-    "overall_success": {
-      "denominator": 13,
-      "numerator": 11,
-      "rate": 0.8461538461538461,
-      "unassessed": 0
-    },
-    "persistence": {
-      "denominator": 2,
-      "numerator": 1,
-      "rate": 0.5,
-      "unassessed": 0
-    },
-    "retrieval_recall_at_k": {
-      "denominator": 3,
-      "numerator": 2,
-      "rate": 0.6666666666666666,
-      "unassessed": 0
-    }
-  }
-}
-```
 
 Combined estimated judge cost: **$0.03951600**, including both preserved separate pressure judgments. Stage B cost including judging: **$0.06447000**. Total known project estimated expenditure is **$0.34495590** plus unreconciled unknown charges.
 

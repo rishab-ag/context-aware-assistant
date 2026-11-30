@@ -50,3 +50,8 @@ private
 **/*.db3-*
 **/*.pem
 **/*.key
+
+# Editor and OS metadata
+.vscode
+.idea
+.DS_Store

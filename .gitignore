@@ -29,3 +29,8 @@ private/
 # Regenerable evaluation exports; final JSON evidence remains trackable.
 evaluation_artifacts/**/results.csv
 evaluation_artifacts/**/report.md
+
+# Editor and OS metadata
+.vscode/
+.idea/
+.DS_Store
